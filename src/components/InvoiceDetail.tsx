@@ -1,0 +1,393 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState } from 'react';
+import { 
+  ChevronLeft, 
+  Printer, 
+  Calendar, 
+  User, 
+  Car, 
+  Phone, 
+  Mail, 
+  CheckCircle2, 
+  Clock, 
+  AlertTriangle,
+  FileText,
+  Send,
+  MessageSquare,
+  RefreshCw,
+  FileDown
+} from 'lucide-react';
+import { Invoice, InvoiceStatus } from '../types';
+import { formatRupiah } from './Dashboard';
+import { syncSendEmail } from '../services/api';
+
+import logoEmblem from '../assets/logo_emblem.png';
+import logoText from '../assets/logo_text.png';
+
+interface InvoiceDetailProps {
+  invoice: Invoice;
+  onBack: () => void;
+  onEdit: () => void;
+}
+
+export default function InvoiceDetail({ invoice, onBack, onEdit }: InvoiceDetailProps) {
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  if (!invoice) {
+    return (
+      <div className="p-8 text-center text-slate-500 bg-white rounded-2xl border border-slate-200 shadow-sm max-w-md mx-auto my-12">
+        <p className="font-bold text-slate-700 text-base mb-2">Data Invoice Tidak Ditemukan</p>
+        <p className="text-xs text-slate-400 mb-4">Silakan kembali ke daftar transaksi untuk memilih invoice yang valid.</p>
+        <button 
+          onClick={onBack}
+          className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
+        >
+          Kembali ke List Transaksi
+        </button>
+      </div>
+    );
+  }
+
+  const getStatusBadge = (status?: InvoiceStatus) => {
+    switch (status) {
+      case 'Lunas':
+        return (
+          <span className="bg-green-100 text-green-800 text-xs font-bold uppercase rounded-full tracking-wider px-3 py-1 flex items-center gap-1.5 w-fit">
+            <CheckCircle2 size={14} />
+            Lunas
+          </span>
+        );
+      case 'Belum Bayar':
+        return (
+          <span className="bg-amber-100 text-amber-800 text-xs font-bold uppercase rounded-full tracking-wider px-3 py-1 flex items-center gap-1.5 w-fit">
+            <Clock size={14} />
+            Belum Bayar
+          </span>
+        );
+      case 'Terlambat':
+        return (
+          <span className="bg-rose-100 text-rose-800 text-xs font-bold uppercase rounded-full tracking-wider px-3 py-1 flex items-center gap-1.5 w-fit">
+            <AlertTriangle size={14} />
+            Terlambat
+          </span>
+        );
+      default:
+        return (
+          <span className="bg-slate-100 text-slate-800 text-xs font-bold uppercase rounded-full tracking-wider px-3 py-1 flex items-center gap-1.5 w-fit">
+            <Clock size={14} />
+            {status || 'Belum Bayar'}
+          </span>
+        );
+    }
+  };
+
+  const items = invoice && Array.isArray(invoice.items) ? invoice.items : [];
+  const discount = invoice && typeof invoice.discount === 'number' ? invoice.discount : 0;
+  const totalJasa = items.filter(i => (i.type || 'Jasa') === 'Jasa').reduce((sum, item) => sum + ((item.quantity || 1) * (item.unitPrice || 0)), 0);
+  const totalSparePart = items.filter(i => i.type === 'Spare Part').reduce((sum, item) => sum + ((item.quantity || 1) * (item.unitPrice || 0)), 0);
+  const subtotal = totalJasa + totalSparePart;
+  const totalAkhir = Math.max(0, subtotal - discount);
+
+  const handlePrintPDF = () => {
+    window.print();
+  };
+
+  const waPhone = invoice.customerPhone ? String(invoice.customerPhone).replace(/[^0-9]/g, '') : '';
+  const cleanWaPhone = waPhone.startsWith('0') ? '62' + waPhone.substring(1) : waPhone;
+  const waItemsText = items
+    .map((item, idx) => `${idx + 1}. ${item.description || 'Jasa'} (${item.quantity || 1}x) - Rp ${((item.quantity || 1) * (item.unitPrice || 0)).toLocaleString('id-ID')}`)
+    .join('\n');
+  const waMessage = `*ALI MOTOR*\n` +
+    `Layanan Servis & Suku Cadang Motor Bergaransi\n` +
+    `------------------------------------------\n` +
+    `Halo *${invoice.customerName || 'Pelanggan'}*,\n` +
+    `Berikut rincian tagihan invoice servis motor Anda:\n\n` +
+    `📄 *No. Invoice:* ${invoice.id || ''}\n` +
+    `🏍️ *Motor:* ${invoice.vehicleModel || ''} (${invoice.vehiclePlate || ''})\n` +
+    `📅 *Tanggal:* ${invoice.date || ''}\n` +
+    `📌 *Status:* ${invoice.status || ''}\n\n` +
+    `*Rincian Pekerjaan & Part:*\n${waItemsText}\n\n` +
+    `💰 *Total Tagihan:* *Rp ${totalAkhir.toLocaleString('id-ID')}*\n` +
+    `------------------------------------------\n` +
+    `Terima kasih telah mempercayakan kendaraan Anda di *ALI MOTOR*! 🙏`;
+
+  const directWhatsappUrl = cleanWaPhone 
+    ? `https://wa.me/${cleanWaPhone}?text=${encodeURIComponent(waMessage)}`
+    : `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
+
+  const handleSendEmail = async () => {
+    if (!invoice.customerEmail) {
+      alert('Email pelanggan belum terisi pada invoice ini!');
+      return;
+    }
+
+    setIsSendingEmail(true);
+    setEmailFeedback(null);
+    const res = await syncSendEmail(invoice);
+    setIsSendingEmail(false);
+
+    if (res.success) {
+      setEmailFeedback({ type: 'success', message: res.message });
+    } else {
+      setEmailFeedback({ type: 'error', message: res.message });
+    }
+  };
+
+  return (
+    <div className="animate-fade-in max-w-4xl mx-auto pb-8 print:pb-0">
+      {/* Back button and Print Action */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3 print:hidden">
+        <button 
+          onClick={onBack}
+          className="flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+        >
+          <ChevronLeft size={16} />
+          Kembali ke List
+        </button>
+
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <a 
+            href={directWhatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-emerald-700 shadow-sm transition-all cursor-pointer inline-flex"
+            title="Bagikan ke WhatsApp"
+          >
+            <MessageSquare size={14} />
+            <span>Bagikan ke WA</span>
+          </a>
+
+          <button 
+            onClick={handleSendEmail}
+            disabled={isSendingEmail}
+            className="px-3.5 py-2 bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-purple-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer"
+            title="Kirim ke Email Pelanggan"
+          >
+            {isSendingEmail ? <RefreshCw size={14} className="animate-spin" /> : <Mail size={14} />}
+            <span>{isSendingEmail ? 'Mengirim...' : 'Kirim Email'}</span>
+          </button>
+
+          <button 
+            onClick={onEdit}
+            className="px-3.5 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer"
+          >
+            Edit
+          </button>
+          
+          <button 
+            onClick={handlePrintPDF}
+            className="px-3.5 py-2 bg-red-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-red-700 shadow-sm transition-all cursor-pointer"
+          >
+            <Printer size={14} />
+            Cetak / Simpan PDF (1 Halaman)
+          </button>
+        </div>
+      </div>
+
+      {emailFeedback && (
+        <div className={`mb-4 p-3 rounded-xl text-xs font-semibold flex items-center gap-2 print:hidden ${
+          emailFeedback.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'
+        }`}>
+          {emailFeedback.type === 'success' ? <CheckCircle2 size={16} className="text-emerald-600" /> : <AlertTriangle size={16} className="text-rose-600" />}
+          <span>{emailFeedback.message}</span>
+        </div>
+      )}
+
+      {/* Main Receipt Sheet */}
+      <div id="invoice-sheet" className="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md print:border-0 print:shadow-none print:p-0">
+        {/* Header Section */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-slate-100 gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 md:gap-3">
+            <img 
+              src={logoEmblem} 
+              alt="ALI MOTOR Emblem" 
+              className="h-9 md:h-10 w-auto object-contain"
+            />
+            <div>
+              <img 
+                src={logoText} 
+                alt="ALI MOTOR" 
+                className="h-5 md:h-6 w-auto object-contain mb-0.5"
+              />
+              <p className="text-[8px] md:text-[9.5px] text-slate-900 font-black tracking-wide uppercase leading-tight">BENGKEL MESIN BENSIN DAN DIESEL</p>
+              <p className="text-[7.5px] md:text-[8.5px] text-slate-800 font-bold tracking-wider uppercase leading-tight">LAS KETOK, CAT DUKO, TUNE UP</p>
+            </div>
+          </div>
+          <div className="flex flex-row sm:flex-col items-center sm:items-end gap-3 sm:gap-1 mt-1 sm:mt-0 text-left sm:text-right">
+            <div>
+              <p className="text-[9px] md:text-[10px] text-slate-800 font-bold uppercase tracking-wider">Invoice ID</p>
+              <p className="text-xs md:text-sm font-extrabold text-slate-900">{invoice.id}</p>
+            </div>
+            <div className="sm:mt-1">
+              {getStatusBadge(invoice.status)}
+            </div>
+          </div>
+        </div>
+
+        {/* Date and details metadata */}
+        <div className="grid grid-cols-3 gap-2 md:gap-4 py-4 border-b border-slate-100">
+          <div className="space-y-0.5">
+            <span className="text-[9px] font-bold text-slate-800 uppercase tracking-wider block">Tanggal Transaksi</span>
+            <div className="flex items-center gap-1 text-xs text-slate-800 font-semibold">
+              <Calendar size={13} className="text-slate-800 shrink-0 hidden sm:block" />
+              <span>{(() => {
+                const dateStr = String(invoice.date || '');
+                if (dateStr.includes('T')) {
+                  try {
+                    const d = new Date(dateStr);
+                    return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+                  } catch {
+                    return dateStr;
+                  }
+                }
+                return dateStr;
+              })()}</span>
+            </div>
+          </div>
+          <div className="space-y-0.5">
+            <span className="text-[9px] font-bold text-slate-800 uppercase tracking-wider block">Metode Pembayaran</span>
+            <span className="text-xs text-slate-800 font-bold bg-slate-100 px-2 py-0.5 rounded-md inline-block">
+              {invoice.paymentMethod || 'Tunai'}
+            </span>
+          </div>
+          <div className="space-y-0.5">
+            <span className="text-[9px] font-bold text-slate-800 uppercase tracking-wider block">Waktu Pembuatan</span>
+            <span className="text-xs text-slate-800 font-semibold">
+              {invoice.createdAt ? (isNaN(new Date(invoice.createdAt).getTime()) ? '' : new Date(invoice.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB') : ''}
+            </span>
+          </div>
+        </div>
+
+        {/* Contacts section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4 border-b border-slate-100">
+          {/* Data Pelanggan */}
+          <div className="bg-slate-50/50 rounded-xl p-3 border border-slate-100">
+            <h3 className="font-bold text-slate-800 text-xs mb-2 flex items-center gap-1.5">
+              <User size={14} className="text-red-600" />
+              Data Pelanggan
+            </h3>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-800 font-medium">Nama Lengkap</span>
+                <span className="font-bold text-slate-900">{invoice.customerName || '-'}</span>
+              </div>
+              {invoice.customerPhone && (
+                <div className="flex justify-between">
+                  <span className="text-slate-800 font-medium">WhatsApp / Telp</span>
+                  <span className="font-semibold text-slate-900">{invoice.customerPhone}</span>
+                </div>
+              )}
+              {invoice.customerEmail && (
+                <div className="flex justify-between">
+                  <span className="text-slate-800 font-medium">Email Address</span>
+                  <span className="font-semibold text-slate-900">{invoice.customerEmail}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Detail Kendaraan */}
+          <div className="bg-slate-50/50 rounded-xl p-3 border border-slate-100">
+            <h3 className="font-bold text-slate-800 text-xs mb-2 flex items-center gap-1.5">
+              <Car size={14} className="text-red-600" />
+              Detail Kendaraan
+            </h3>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-800 font-medium">Plat Nomor</span>
+                <span className="font-extrabold text-red-600 uppercase bg-red-50 px-2 py-0.5 rounded-md border border-red-100">
+                  {invoice.vehiclePlate || '-'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-800 font-medium">Merk / Model Motor</span>
+                <span className="font-bold text-slate-900">{invoice.vehicleModel || '-'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-800 font-medium">Odometer (KM)</span>
+                <span className="font-semibold text-slate-900">{(invoice.vehicleKM || 0).toLocaleString('id-ID')} KM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Itemized list of works and items */}
+        <div className="py-4">
+          <h3 className="font-bold text-slate-800 text-xs mb-3">Rincian Jasa & Suku Cadang</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-300 text-slate-900 font-bold uppercase tracking-wider pb-1.5">
+                  <th className="py-1.5 pr-6 w-28 whitespace-nowrap">Jenis</th>
+                  <th className="py-1.5">Deskripsi Layanan / Suku Cadang</th>
+                  <th className="py-1.5 w-16 text-center">Qty</th>
+                  <th className="py-1.5 w-28 text-right">Harga Satuan</th>
+                  <th className="py-1.5 w-32 text-right">Total Harga</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
+                {items.map((item, idx) => (
+                  <tr key={idx} className="hover:bg-slate-50/20">
+                    <td className="py-2.5 pr-6 whitespace-nowrap">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider inline-block whitespace-nowrap ${
+                        item.type === 'Spare Part' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-100'
+                      }`}>
+                        {item.type || 'Jasa'}
+                      </span>
+                    </td>
+                    <td className="py-2.5 font-semibold text-slate-800">{item.description || 'Layanan Servis'}</td>
+                    <td className="py-2.5 text-center text-slate-800 font-semibold">{item.quantity || 1}</td>
+                    <td className="py-2.5 text-right">Rp {(item.unitPrice || 0).toLocaleString('id-ID')}</td>
+                    <td className="py-2.5 text-right font-bold text-slate-800">
+                      Rp {((item.quantity || 1) * (item.unitPrice || 0)).toLocaleString('id-ID')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Summary total */}
+        <div className="border-t border-slate-100 pt-4 flex flex-col md:flex-row justify-end gap-4">
+          <div className="w-full md:w-72 space-y-2 text-xs">
+            <div className="flex justify-between text-slate-800 font-semibold">
+              <span>Total Jasa Servis</span>
+              <span className="text-slate-900 font-bold">{formatRupiah(totalJasa)}</span>
+            </div>
+            <div className="flex justify-between text-slate-800 font-semibold">
+              <span>Total Spare Part</span>
+              <span className="text-slate-900 font-bold">{formatRupiah(totalSparePart)}</span>
+            </div>
+            <div className="pt-2 border-t border-slate-100 flex justify-between text-slate-900 font-bold">
+              <span>Subtotal Keseluruhan</span>
+              <span>{formatRupiah(subtotal)}</span>
+            </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-rose-600 font-bold">
+                <span>Diskon</span>
+                <span>-{formatRupiah(discount)}</span>
+              </div>
+            )}
+            <div className="pt-2.5 border-t border-slate-200 flex justify-between items-center">
+              <span className="font-extrabold text-red-600 text-xs">TOTAL AKHIR</span>
+              <span className="font-black text-red-600 text-base">{formatRupiah(totalAkhir)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer info */}
+        <div className="text-center pt-5 mt-6 border-t border-slate-100 space-y-1">
+          <p className="text-xs text-slate-900 font-bold">Terima Kasih Atas Kepercayaan Anda Kepada ALI MOTOR</p>
+          <p className="text-[11px] text-slate-800 font-medium">Jl. Jombang Raya No. 1 Kel. Pondok Pucung Kec. Pondok Aren, Tangerang Selatan - Banten 15229</p>
+          <p className="text-[11px] text-red-600 font-extrabold">WA. 0877-6037-8787</p>
+        </div>
+      </div>
+    </div>
+  );
+}

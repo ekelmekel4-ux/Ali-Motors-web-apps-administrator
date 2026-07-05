@@ -1,0 +1,6 @@
+{
+  "name": "Workshop Pro",
+  "description": "A professional automotive workshop invoice and customer management application.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
