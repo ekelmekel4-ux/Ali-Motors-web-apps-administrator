@@ -24,6 +24,7 @@ import {
 import { Invoice, InvoiceStatus } from '../types';
 import { formatRupiah } from './Dashboard';
 import { syncSendEmail } from '../services/api';
+import { generateAndShareInvoicePdf } from '../utils/generateInvoicePdf';
 
 import logoEmblem from '../assets/logo_emblem.png';
 import logoText from '../assets/logo_text.png';
@@ -32,11 +33,14 @@ interface InvoiceDetailProps {
   invoice: Invoice;
   onBack: () => void;
   onEdit: () => void;
+  userRole?: 'administrator' | 'view-only';
 }
 
-export default function InvoiceDetail({ invoice, onBack, onEdit }: InvoiceDetailProps) {
+export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: InvoiceDetailProps) {
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [shareStatus, setShareStatus] = useState<'generating' | 'uploading' | 'done' | 'error' | null>(null);
+  const [shareMessage, setShareMessage] = useState('');
 
   if (!invoice) {
     return (
@@ -151,16 +155,33 @@ export default function InvoiceDetail({ invoice, onBack, onEdit }: InvoiceDetail
         </button>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <a 
-            href={directWhatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-emerald-700 shadow-sm transition-all cursor-pointer inline-flex"
-            title="Bagikan ke WhatsApp"
+          <button
+            onClick={async () => {
+              await generateAndShareInvoicePdf(invoice, (status, msg) => {
+                setShareStatus(status);
+                if (msg) setShareMessage(msg);
+                if (status === 'done' || status === 'error') {
+                  setTimeout(() => setShareStatus(null), 3000);
+                }
+              });
+            }}
+            disabled={shareStatus === 'generating' || shareStatus === 'uploading'}
+            className="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer"
+            title="Download PDF & Kirim ke WhatsApp"
           >
-            <MessageSquare size={14} />
-            <span>Bagikan ke WA</span>
-          </a>
+            {shareStatus === 'generating' || shareStatus === 'uploading' ? (
+              <RefreshCw size={14} className="animate-spin" />
+            ) : (
+              <MessageSquare size={14} />
+            )}
+            <span>
+              {shareStatus === 'generating'
+                ? 'Membuat PDF...'
+                : shareStatus === 'uploading'
+                ? 'Mengunggah...'
+                : 'PDF + Kirim WA'}
+            </span>
+          </button>
 
           <button 
             onClick={handleSendEmail}
@@ -172,12 +193,14 @@ export default function InvoiceDetail({ invoice, onBack, onEdit }: InvoiceDetail
             <span>{isSendingEmail ? 'Mengirim...' : 'Kirim Email'}</span>
           </button>
 
-          <button 
-            onClick={onEdit}
-            className="px-3.5 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer"
-          >
-            Edit
-          </button>
+          {userRole !== 'view-only' && (
+            <button 
+              onClick={onEdit}
+              className="px-3.5 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer"
+            >
+              Edit
+            </button>
+          )}
           
           <button 
             onClick={handlePrintPDF}
@@ -188,6 +211,15 @@ export default function InvoiceDetail({ invoice, onBack, onEdit }: InvoiceDetail
           </button>
         </div>
       </div>
+
+      {shareStatus && shareStatus !== 'done' && (
+        <div className={`mb-4 p-3 rounded-xl text-xs font-semibold flex items-center gap-2 print:hidden ${
+          shareStatus === 'error' ? 'bg-rose-50 text-rose-800 border border-rose-200' : 'bg-amber-50 text-amber-800 border border-amber-200'
+        }`}>
+          {shareStatus === 'error' ? <AlertTriangle size={16} className="text-rose-600" /> : <RefreshCw size={16} className="text-amber-600 animate-spin" />}
+          <span>{shareMessage || 'Sedang memproses...'}</span>
+        </div>
+      )}
 
       {emailFeedback && (
         <div className={`mb-4 p-3 rounded-xl text-xs font-semibold flex items-center gap-2 print:hidden ${
@@ -218,7 +250,7 @@ export default function InvoiceDetail({ invoice, onBack, onEdit }: InvoiceDetail
               <p className="text-[7.5px] md:text-[8.5px] text-slate-800 font-bold tracking-wider uppercase leading-tight">LAS KETOK, CAT DUKO, TUNE UP</p>
             </div>
           </div>
-          <div className="flex flex-row sm:flex-col items-center sm:items-end gap-3 sm:gap-1 mt-1 sm:mt-0 text-left sm:text-right">
+          <div className="flex flex-row justify-between items-center w-full sm:w-auto sm:flex-col sm:items-end gap-3 sm:gap-1 mt-1 sm:mt-0 text-left sm:text-right">
             <div>
               <p className="text-[9px] md:text-[10px] text-slate-800 font-bold uppercase tracking-wider">Invoice ID</p>
               <p className="text-xs md:text-sm font-extrabold text-slate-900">{invoice.id}</p>
@@ -324,10 +356,10 @@ export default function InvoiceDetail({ invoice, onBack, onEdit }: InvoiceDetail
               <thead>
                 <tr className="border-b border-slate-300 text-slate-900 font-bold uppercase tracking-wider pb-1.5">
                   <th className="py-1.5 pr-6 w-28 whitespace-nowrap">Jenis</th>
-                  <th className="py-1.5">Deskripsi Layanan / Suku Cadang</th>
-                  <th className="py-1.5 w-16 text-center">Qty</th>
-                  <th className="py-1.5 w-28 text-right">Harga Satuan</th>
-                  <th className="py-1.5 w-32 text-right">Total Harga</th>
+                  <th className="py-1.5 whitespace-nowrap">Deskripsi</th>
+                  <th className="py-1.5 w-16 text-center whitespace-nowrap">Qty</th>
+                  <th className="py-1.5 w-28 text-right whitespace-nowrap">Harga</th>
+                  <th className="py-1.5 w-32 text-right whitespace-nowrap">Total</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">

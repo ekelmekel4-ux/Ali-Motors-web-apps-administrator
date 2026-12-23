@@ -1,0 +1,111 @@
+<mxfile host="app.diagrams.net" modified="2026-10-07T14:15:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="ctx-diagram" name="Diagram Konteks (Level 0)">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- PROSES 0 (TENGAH) -->
+        <mxCell id="p0" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b&gt;0&lt;/b&gt;&lt;/font&gt;&lt;hr style=&quot;margin: 4px 0;&quot;&gt;&lt;font style=&quot;font-size: 13px;&quot;&gt;&lt;b&gt;Sistem Aplikasi&lt;br&gt;Event Space&lt;/b&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#d8f3dc;strokeColor=#2d6a4f;strokeWidth=2;fontColor=#1b4332;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="480" y="320" width="200" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- ENTITAS: ADMIN EVENT (ATAS) -->
+        <mxCell id="e_admin" value="&lt;b&gt;ADMIN EVENT&lt;/b&gt;" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#212529;strokeWidth=2;fontColor=#212529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="480" y="50" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ENTITAS: TENANT (KIRI) -->
+        <mxCell id="e_tenant" value="&lt;b&gt;TENANT&lt;/b&gt;" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#212529;strokeWidth=2;fontColor=#212529;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="60" y="270" width="150" height="210" as="geometry" />
+        </mxCell>
+
+        <!-- ENTITAS: MARKETING (KANAN ATAS) -->
+        <mxCell id="e_mkt" value="&lt;b&gt;MARKETING /&lt;br&gt;SOCIAL MEDIA&lt;/b&gt;" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#212529;strokeWidth=2;fontColor=#212529;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="940" y="140" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ENTITAS: FINANCE (KANAN TENGAH) -->
+        <mxCell id="e_fin" value="&lt;b&gt;FINANCE&lt;/b&gt;" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#212529;strokeWidth=2;fontColor=#212529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="940" y="345" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ENTITAS: OPERASIONAL (BAWAH) -->
+        <mxCell id="e_ops" value="&lt;b&gt;OPERASIONAL&lt;/b&gt;" style="whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#212529;strokeWidth=2;fontColor=#212529;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="480" y="650" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ALIRAN DATA DENGAN ANCHOR PASTI ==================== -->
+        
+        <!-- Admin Event -> P0 -->
+        <mxCell id="f_admin_in" value="Data_Event_Slot_Harga" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_admin" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- P0 -> Admin Event -->
+        <mxCell id="f_admin_out" value="Laporan_Booking_Pembayaran" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=0.7;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="e_admin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Tenant -> P0 (3 Aliran Masuk) -->
+        <mxCell id="f_t1" value="Data_Registrasi_Tenant" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_tenant" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_t2" value="Pilihan_Slot_Booking" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_tenant" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_t3" value="Bukti_Pembayaran" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_tenant" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- P0 -> Tenant (3 Aliran Keluar) -->
+        <mxCell id="f_t4" value="Info_Event_Slot_Tersedia" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.65;exitDx=0;exitDy=0;entryX=1;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="e_tenant">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_t5" value="Tagihan_Pembayaran" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.8;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="e_tenant">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_t6" value="Konfirmasi_Booking" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.92;exitDx=0;exitDy=0;entryX=1;entryY=0.92;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="e_tenant">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Marketing -> P0 -->
+        <mxCell id="f_mkt_in" value="Konten_Promosi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.85;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_mkt" target="p0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="173" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- P0 -> Marketing -->
+        <mxCell id="f_mkt_out" value="Data_Event_Promosi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0.3;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="e_mkt">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="342" />
+              <mxPoint x="820" y="250" />
+              <mxPoint x="991" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- P0 -> Finance -->
+        <mxCell id="f_fin_out" value="Data_Pembayaran_Tenant" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="e_fin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Finance -> P0 -->
+        <mxCell id="f_fin_in" value="Hasil_Verifikasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.8;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_fin" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- P0 -> Operasional -->
+        <mxCell id="f_ops_out" value="Daftar_Booth_Layout" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p0" target="e_ops">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <!-- Operasional -> P0 -->
+        <mxCell id="f_ops_in" value="Status_Kesiapan_Booth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2d6a4f;strokeWidth=1.5;fontColor=#1b4332;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=0.7;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="e_ops" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

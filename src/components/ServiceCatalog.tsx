@@ -20,12 +20,14 @@ interface ServiceCatalogProps {
   services: ServiceItem[];
   onAddService: (service: ServiceItem) => void;
   onDeleteService: (id: string) => void;
+  userRole?: 'administrator' | 'view-only';
 }
 
 export default function ServiceCatalog({ 
   services, 
   onAddService, 
-  onDeleteService 
+  onDeleteService,
+  userRole
 }: ServiceCatalogProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All' | 'Jasa' | 'Suku Cadang'>('All');
@@ -72,17 +74,19 @@ export default function ServiceCatalog({
           <p className="text-sm text-slate-500 mt-1">Daftar harga standar pengerjaan dan suku cadang Ali Motor</p>
         </div>
 
-        <button 
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 active:scale-95 transition-all flex items-center gap-2 shadow-sm shrink-0 cursor-pointer"
-        >
-          <Plus size={18} />
-          <span>{showAddForm ? 'Batal' : 'Tambah Layanan Baru'}</span>
-        </button>
+        {userRole !== 'view-only' && (
+          <button 
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 active:scale-95 transition-all flex items-center gap-2 shadow-sm shrink-0 cursor-pointer"
+          >
+            <Plus size={18} />
+            <span>{showAddForm ? 'Batal' : 'Tambah Layanan Baru'}</span>
+          </button>
+        )}
       </div>
 
       {/* Add Service Modal / Collapsible Form */}
-      {showAddForm && (
+      {showAddForm && userRole !== 'view-only' && (
         <form onSubmit={handleCreate} className="bg-white border border-red-200 rounded-xl p-6 mb-6 shadow-md max-w-xl animate-fade-in space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Layers size={18} className="text-red-600" />
@@ -191,17 +195,19 @@ export default function ServiceCatalog({
               <p className="font-extrabold text-slate-900 text-base">{formatRupiah(srv.price)}</p>
             </div>
 
-            <button 
-              onClick={() => {
-                if (confirm(`Hapus ${srv.name} dari katalog?`)) {
-                  onDeleteService(srv.id);
-                }
-              }}
-              className="p-2 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-              title="Hapus Layanan"
-            >
-              <Trash2 size={18} />
-            </button>
+            {userRole !== 'view-only' && (
+              <button 
+                onClick={() => {
+                  if (confirm(`Hapus ${srv.name} dari katalog?`)) {
+                    onDeleteService(srv.id);
+                  }
+                }}
+                className="p-2 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                title="Hapus Layanan"
+              >
+                <Trash2 size={18} />
+              </button>
+            )}
           </div>
         ))}
       </div>

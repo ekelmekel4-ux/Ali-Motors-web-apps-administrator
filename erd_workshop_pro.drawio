@@ -1,0 +1,91 @@
+<mxfile host="app.diagrams.net" modified="2026-11-09T00:00:00.000Z" agent="Crouton Alpha" version="24.0.0" type="device">
+  <diagram id="erd-workshop-pro" name="ERD Workshop Pro">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="&lt;font style=&amp;quot;font-size: 18px;&amp;quot;&gt;&lt;b&gt;Entity Relationship Diagram (ERD) — Workshop Pro / Ali Motor&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font style=&amp;quot;font-size: 12px; color: #64748b;&amp;quot;&gt;Sistem Manajemen &amp;amp; Invoice Bengkel — Dinormalisasi dari src/types.ts, App.tsx, CustomerList.tsx, Login.tsx, InvoiceForm.tsx&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="200" y="10" width="1200" height="50" as="geometry"/>
+        </mxCell>
+
+        <!-- USER -->
+        <mxCell id="user" value="&lt;table border=&amp;quot;0&amp;quot; width=&amp;quot;100%&amp;quot; cellpadding=&amp;quot;3&amp;quot; cellspacing=&amp;quot;0&amp;quot;&gt;&lt;tr&gt;&lt;td colspan=&amp;quot;2&amp;quot; align=&amp;quot;center&amp;quot; style=&amp;quot;background:#dc2626;color:#ffffff;font-weight:bold;font-size:13px;&amp;quot;&gt;USER (Pengguna)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PK&lt;/b&gt; user_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;username&lt;/td&gt;&lt;td&gt;VARCHAR(50) UQ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;password&lt;/td&gt;&lt;td&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;role&lt;/td&gt;&lt;td&gt;ENUM admin/view-only&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;created_at&lt;/td&gt;&lt;td&gt;DATETIME&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#dc2626;strokeWidth=2;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="90" width="280" height="170" as="geometry"/>
+        </mxCell>
+
+        <!-- CUSTOMER -->
+        <mxCell id="customer" value="&lt;table border=&amp;quot;0&amp;quot; width=&amp;quot;100%&amp;quot; cellpadding=&amp;quot;3&amp;quot; cellspacing=&amp;quot;0&amp;quot;&gt;&lt;tr&gt;&lt;td colspan=&amp;quot;2&amp;quot; align=&amp;quot;center&amp;quot; style=&amp;quot;background:#dc2626;color:#ffffff;font-weight:bold;font-size:13px;&amp;quot;&gt;CUSTOMER (Pelanggan)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PK&lt;/b&gt; customer_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;name&lt;/td&gt;&lt;td&gt;VARCHAR(100)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;phone&lt;/td&gt;&lt;td&gt;VARCHAR(20)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;email&lt;/td&gt;&lt;td&gt;VARCHAR(100) UQ&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#dc2626;strokeWidth=2;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="400" width="280" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- KENDARAAN -->
+        <mxCell id="kendaraan" value="&lt;table border=&amp;quot;0&amp;quot; width=&amp;quot;100%&amp;quot; cellpadding=&amp;quot;3&amp;quot; cellspacing=&amp;quot;0&amp;quot;&gt;&lt;tr&gt;&lt;td colspan=&amp;quot;2&amp;quot; align=&amp;quot;center&amp;quot; style=&amp;quot;background:#dc2626;color:#ffffff;font-weight:bold;font-size:13px;&amp;quot;&gt;KENDARAAN (Kendaraan)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PK&lt;/b&gt; kendaraan_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;plate&lt;/td&gt;&lt;td&gt;VARCHAR(10) UQ&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;model&lt;/td&gt;&lt;td&gt;VARCHAR(100)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;FK&lt;/b&gt; customer_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#dc2626;strokeWidth=2;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="450" y="400" width="280" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- INVOICE -->
+        <mxCell id="invoice" value="&lt;table border=&amp;quot;0&amp;quot; width=&amp;quot;100%&amp;quot; cellpadding=&amp;quot;3&amp;quot; cellspacing=&amp;quot;0&amp;quot;&gt;&lt;tr&gt;&lt;td colspan=&amp;quot;2&amp;quot; align=&amp;quot;center&amp;quot; style=&amp;quot;background:#7f1d1d;color:#ffffff;font-weight:bold;font-size:13px;&amp;quot;&gt;INVOICE (Transaksi Servis)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PK&lt;/b&gt; invoice_id&lt;/td&gt;&lt;td&gt;VARCHAR(20)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;FK&lt;/b&gt; customer_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;FK&lt;/b&gt; kendaraan_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;FK&lt;/b&gt; user_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;date&lt;/td&gt;&lt;td&gt;DATE&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;vehicle_km&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;status&lt;/td&gt;&lt;td&gt;ENUM Lunas/Belum Bayar/Terlambat&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;payment_method&lt;/td&gt;&lt;td&gt;ENUM Tunai/Transfer/QRIS/Kartu&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;discount&lt;/td&gt;&lt;td&gt;DECIMAL(12,2)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;subtotal / total&lt;/td&gt;&lt;td&gt;DECIMAL(12,2) derived&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;notes&lt;/td&gt;&lt;td&gt;TEXT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;created_at&lt;/td&gt;&lt;td&gt;DATETIME&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#7f1d1d;strokeWidth=2.5;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="850" y="300" width="330" height="380" as="geometry"/>
+        </mxCell>
+
+        <!-- DETAIL_INVOICE -->
+        <mxCell id="detail" value="&lt;table border=&amp;quot;0&amp;quot; width=&amp;quot;100%&amp;quot; cellpadding=&amp;quot;3&amp;quot; cellspacing=&amp;quot;0&amp;quot;&gt;&lt;tr&gt;&lt;td colspan=&amp;quot;2&amp;quot; align=&amp;quot;center&amp;quot; style=&amp;quot;background:#dc2626;color:#ffffff;font-weight:bold;font-size:13px;&amp;quot;&gt;DETAIL_INVOICE (InvoiceItem)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PK&lt;/b&gt; detail_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;FK&lt;/b&gt; invoice_id&lt;/td&gt;&lt;td&gt;VARCHAR(20)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;FK&lt;/b&gt; service_id (NULL)&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;description&lt;/td&gt;&lt;td&gt;VARCHAR(255)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;quantity&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;unit_price&lt;/td&gt;&lt;td&gt;DECIMAL(12,2)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;subtotal&lt;/td&gt;&lt;td&gt;DECIMAL(12,2) derived&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#dc2626;strokeWidth=2;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1290" y="300" width="280" height="230" as="geometry"/>
+        </mxCell>
+
+        <!-- SERVICE -->
+        <mxCell id="service" value="&lt;table border=&amp;quot;0&amp;quot; width=&amp;quot;100%&amp;quot; cellpadding=&amp;quot;3&amp;quot; cellspacing=&amp;quot;0&amp;quot;&gt;&lt;tr&gt;&lt;td colspan=&amp;quot;2&amp;quot; align=&amp;quot;center&amp;quot; style=&amp;quot;background:#dc2626;color:#ffffff;font-weight:bold;font-size:13px;&amp;quot;&gt;SERVICE (Katalog Layanan)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;PK&lt;/b&gt; service_id&lt;/td&gt;&lt;td&gt;INT&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;name&lt;/td&gt;&lt;td&gt;VARCHAR(100)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;price&lt;/td&gt;&lt;td&gt;DECIMAL(12,2)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&amp;nbsp;&amp;nbsp;category&lt;/td&gt;&lt;td&gt;ENUM Jasa/Suku Cadang&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#dc2626;strokeWidth=2;align=left;verticalAlign=top;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1290" y="620" width="280" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- LEGEND -->
+        <mxCell id="legend" value="&lt;b&gt;Legenda:&lt;/b&gt; PK = Primary Key &amp;nbsp;|&amp;nbsp; FK = Foreign Key &amp;nbsp;|&amp;nbsp; UQ = Unique &amp;nbsp;|&amp;nbsp; 1 : N = Satu ke Banyak&lt;br&gt;&lt;font style=&amp;quot;color:#64748b;&amp;quot;&gt;Catatan: Di kode asli, CUSTOMER &amp;amp; KENDARAAN masih embedded di INVOICE (customerName, vehiclePlate/Model). ERD ini versi ternormalisasi. DETAIL_INVOICE.service_id NULL karena description bisa custom/tanpa katalog.&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="50" y="820" width="1520" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- RELATIONS -->
+        <mxCell id="r1" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=14;fontStyle=1;endArrow=none;startArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.2;" edge="1" parent="1" source="user" target="invoice">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="760" y="175"/><mxPoint x="760" y="376"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="r1n" value="N — dikelola oleh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=11;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.2;" edge="1" parent="1" source="user" target="invoice">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="750" y="175"/><mxPoint x="750" y="386"/></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="r2" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=14;fontStyle=1;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.3;" edge="1" parent="1" source="customer" target="kendaraan">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="r2n" value="N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=14;fontStyle=1;endArrow=none;exitX=1;exitY=0.65;entryX=0;entryY=0.5;" edge="1" parent="1" source="customer" target="kendaraan">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r3" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=14;fontStyle=1;endArrow=none;exitX=1;exitY=0.7;entryX=0;entryY=0.65;" edge="1" parent="1" source="customer" target="invoice">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="420" y="505"/><mxPoint x="420" y="547"/><mxPoint x="780" y="547"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="r3n" value="N — memesan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=11;endArrow=none;exitX=1;exitY=0.85;entryX=0;entryY=0.8;" edge="1" parent="1" source="customer" target="invoice">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="420" y="528"/><mxPoint x="780" y="600"/></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="r4" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=14;fontStyle=1;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.45;" edge="1" parent="1" source="kendaraan" target="invoice">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="r4n" value="N — diservis pada" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=11;endArrow=none;exitX=1;exitY=0.7;entryX=0;entryY=0.55;" edge="1" parent="1" source="kendaraan" target="invoice">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r5" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=14;fontStyle=1;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="invoice" target="detail">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="r5n" value="N — terdiri dari" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=11;endArrow=none;exitX=1;exitY=0.65;entryX=0;entryY=0.65;" edge="1" parent="1" source="invoice" target="detail">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="r6" value="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=14;fontStyle=1;endArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="service" target="detail">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1430" y="580"/><mxPoint x="1430" y="540"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="r6n" value="N — dipilih pada" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7f1d1d;strokeWidth=2;fontSize=11;endArrow=none;exitX=0.35;exitY=1;entryX=0.35;entryY=0;" edge="1" parent="1" source="service" target="detail">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1388" y="580"/><mxPoint x="1388" y="540"/></Array></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

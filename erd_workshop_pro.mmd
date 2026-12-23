@@ -1,0 +1,60 @@
+%% ERD Workshop Pro / Ali Motor — Sistem Manajemen & Invoice Bengkel
+%% Sumber: src/types.ts, src/App.tsx, CustomerList.tsx, Login.tsx, InvoiceForm.tsx
+%% Buka di: https://mermaid.live  atau paste ke GitHub/GitLab (.md)
+erDiagram
+    USER {
+        int user_id PK
+        string username UK
+        string password
+        string role "administrator | view-only"
+        datetime created_at
+    }
+    CUSTOMER {
+        int customer_id PK
+        string name
+        string phone
+        string email UK
+    }
+    KENDARAAN {
+        int kendaraan_id PK
+        string plate UK
+        string model
+        int customer_id FK
+    }
+    SERVICE {
+        int service_id PK
+        string name
+        decimal price
+        string category "Jasa | Suku Cadang"
+    }
+    INVOICE {
+        string invoice_id PK
+        int customer_id FK
+        int kendaraan_id FK
+        int user_id FK
+        date date
+        int vehicle_km
+        string status "Lunas | Belum Bayar | Terlambat"
+        string payment_method "Tunai | Transfer | QRIS | Kartu"
+        decimal discount
+        decimal subtotal "derived"
+        decimal total "derived"
+        string notes
+        datetime created_at
+    }
+    DETAIL_INVOICE {
+        int detail_id PK
+        string invoice_id FK
+        int service_id FK "nullable - description bisa custom"
+        string description
+        int quantity
+        decimal unit_price
+        decimal subtotal "derived"
+    }
+
+    USER ||--o{ INVOICE : "dikelola oleh"
+    CUSTOMER ||--o{ KENDARAAN : "memiliki"
+    CUSTOMER ||--o{ INVOICE : "memesan"
+    KENDARAAN ||--o{ INVOICE : "diservis pada"
+    INVOICE ||--|{ DETAIL_INVOICE : "terdiri dari"
+    SERVICE ||--o{ DETAIL_INVOICE : "dipilih pada"

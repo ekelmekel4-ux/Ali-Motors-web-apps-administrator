@@ -1,10 +1,11 @@
 import { Invoice, ServiceItem } from '../types';
 
 const STORAGE_URL_KEY = 'alimotor_sheet_url';
-export const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxUlIyQ1uZVVLxnjnsu7g-17hePoqoRbMo0W3JkUEoWj7M_PNjA47uNiP_riZWzR15C1w/exec';
+export const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyqsJT13CfBq4PzoVS0QrNGo0t5R-kb_XpFiNYw6h7gmOKzpDbP5GdHruFYUQIqKMLemg/exec';
 
 export const getStoredSheetUrl = (): string => {
-  return DEFAULT_SHEET_URL;
+  const stored = localStorage.getItem(STORAGE_URL_KEY);
+  return stored && stored.trim() !== '' ? stored.trim() : DEFAULT_SHEET_URL;
 };
 
 export const setStoredSheetUrl = (url: string): void => {
@@ -120,6 +121,37 @@ export const syncSaveInvoice = async (invoice: Invoice, sendEmail: boolean = fal
   } catch (error) {
     console.error('Failed to save invoice to Google Sheets:', error);
     return false;
+  }
+};
+
+export const syncUploadPdf = async (invoiceId: string, pdfBase64: string, webAppUrl?: string): Promise<{ success: boolean; url?: string; message?: string }> => {
+  const url = webAppUrl || getStoredSheetUrl();
+  if (!url) return { success: false, message: 'URL belum dikonfigurasi' };
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8',
+      },
+      body: JSON.stringify({
+        action: 'uploadPdf',
+        payload: {
+          invoiceId: invoiceId,
+          pdfData: pdfBase64
+        },
+      }),
+    });
+    const resText = await response.text();
+    const result = JSON.parse(resText);
+    if (result.success && result.url) {
+      return { success: true, url: result.url };
+    }
+    return { success: false, message: result.message || 'Gagal mengupload PDF ke Drive.' };
+  } catch (error: any) {
+    console.error('Failed to upload PDF:', error);
+    return { success: false, message: error.message || 'Terjadi kesalahan jaringan.' };
   }
 };
 

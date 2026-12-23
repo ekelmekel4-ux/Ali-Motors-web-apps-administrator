@@ -24,6 +24,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import { Invoice, InvoiceStatus } from '../types';
+import InteractiveCharts from './InteractiveCharts';
 
 export function formatRupiah(value: number): string {
   return 'Rp ' + Math.round(value).toLocaleString('id-ID');
@@ -35,6 +36,7 @@ interface DashboardProps {
   onEditInvoice: (invoice: Invoice) => void;
   onDeleteInvoice: (id: string) => void;
   onSelectInvoice: (invoice: Invoice) => void;
+  userRole?: 'administrator' | 'view-only';
 }
 
 export default function Dashboard({ 
@@ -42,7 +44,8 @@ export default function Dashboard({
   onAddNew, 
   onEditInvoice, 
   onDeleteInvoice,
-  onSelectInvoice
+  onSelectInvoice,
+  userRole
 }: DashboardProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeStatusFilter, setActiveStatusFilter] = useState<'All' | InvoiceStatus>('All');
@@ -146,6 +149,9 @@ export default function Dashboard({
     const maxRevenue = Math.max(...months.map(m => m.revenue), 1);
     return { months, maxRevenue };
   }, [invoices]);
+
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
+
 
   // Filtered invoices
   const filteredInvoices = useMemo(() => {
@@ -413,114 +419,63 @@ export default function Dashboard({
   return (
     <div className="animate-fade-in">
       {/* Dashboard Summary Bento Grid */}
-      <div id="bento-grid" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div id="bento-grid" className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         {/* TOTAL UNPAID */}
-        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between h-32 shadow-sm relative overflow-hidden group hover:border-red-300 transition-colors">
+        <div className="bg-white border border-slate-200/60 rounded-3xl p-6 flex flex-col justify-between h-34 shadow-[0_8px_30px_rgb(0,0,0,0.015)] relative overflow-hidden group hover:border-red-500/30 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(239,68,68,0.04)] transition-all duration-300">
+          <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-red-500 to-rose-500 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+          {/* Subtle light glow on hover */}
+          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 100%, rgba(239, 68, 68, 0.04) 0%, transparent 65%)' }}></div>
           <div>
-            <span className="font-semibold text-xs tracking-wider text-slate-500 uppercase block mb-1">TOTAL BELUM BAYAR</span>
-            <span className="text-2xl md:text-3xl font-bold text-red-600 block transition-all">
+            <span className="font-bold text-[10px] tracking-wider text-slate-400 uppercase block mb-1">TOTAL BELUM BAYAR</span>
+            <span className="text-2xl md:text-3xl font-extrabold text-red-650 block tracking-tight">
               {formatRupiah(totalUnpaid)}
             </span>
           </div>
-          <div className="absolute right-4 bottom-4 text-red-100 group-hover:text-red-200 transition-colors">
-            <Clock size={44} strokeWidth={1.5} />
+          <div className="absolute right-4 bottom-4 text-red-100/70 group-hover:text-red-300/50 group-hover:scale-110 transition-all duration-300">
+            <Clock size={42} strokeWidth={1.5} />
           </div>
         </div>
 
         {/* YEARLY REVENUE */}
-        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between h-32 shadow-sm relative overflow-hidden group hover:border-emerald-300 transition-colors">
+        <div className="bg-white border border-slate-200/60 rounded-3xl p-6 flex flex-col justify-between h-34 shadow-[0_8px_30px_rgb(0,0,0,0.015)] relative overflow-hidden group hover:border-emerald-500/30 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(16,185,129,0.04)] transition-all duration-300">
+          <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-emerald-500 to-teal-500 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+          {/* Subtle light glow on hover */}
+          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.04) 0%, transparent 65%)' }}></div>
           <div>
-            <span className="font-semibold text-xs tracking-wider text-slate-500 uppercase block mb-1">PENDAPATAN TAHUN INI ({new Date().getFullYear()})</span>
-            <span className="text-2xl md:text-3xl font-bold text-emerald-600 block transition-all">
+            <span className="font-bold text-[10px] tracking-wider text-slate-400 uppercase block mb-1">PENDAPATAN TAHUN INI ({new Date().getFullYear()})</span>
+            <span className="text-2xl md:text-3xl font-extrabold text-emerald-650 block tracking-tight">
               {formatRupiah(yearlyRevenue)}
             </span>
           </div>
-          <div className="absolute right-4 bottom-4 text-emerald-100 group-hover:text-emerald-200 transition-colors">
-            <Calendar size={44} strokeWidth={1.5} />
+          <div className="absolute right-4 bottom-4 text-emerald-100/70 group-hover:text-emerald-300/50 group-hover:scale-110 transition-all duration-300">
+            <Calendar size={42} strokeWidth={1.5} />
           </div>
         </div>
 
         {/* DAILY REVENUE */}
-        <div className="bg-slate-100 border border-slate-200 rounded-xl p-6 flex flex-col justify-between h-32 shadow-sm relative overflow-hidden group hover:border-slate-300 transition-colors">
+        <div className="bg-white border border-slate-200/60 rounded-3xl p-6 flex flex-col justify-between h-34 shadow-[0_8px_30px_rgb(0,0,0,0.015)] relative overflow-hidden group hover:border-slate-500/30 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(100,116,139,0.04)] transition-all duration-300">
+          <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-slate-650 to-slate-850 opacity-70 group-hover:opacity-100 transition-opacity"></div>
+          {/* Subtle light glow on hover */}
+          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 100%, rgba(100, 116, 139, 0.05) 0%, transparent 65%)' }}></div>
           <div>
-            <span className="font-semibold text-xs tracking-wider text-slate-500 uppercase block mb-1">PENDAPATAN HARI INI</span>
-            <span className="text-2xl md:text-3xl font-bold text-slate-800 block">
+            <span className="font-bold text-[10px] tracking-wider text-slate-400 uppercase block mb-1">PENDAPATAN HARI INI</span>
+            <span className="text-2xl md:text-3xl font-extrabold text-slate-800 block tracking-tight">
               {formatRupiah(dailyRevenue)}
             </span>
           </div>
-          <div className="absolute right-4 bottom-4 text-slate-200 group-hover:text-slate-300 transition-colors">
-            <TrendingUp size={44} strokeWidth={1.5} />
+          <div className="absolute right-4 bottom-4 text-slate-200/70 group-hover:text-slate-400/50 group-hover:scale-110 transition-all duration-300">
+            <TrendingUp size={42} strokeWidth={1.5} />
           </div>
         </div>
       </div>
 
-      {/* Monthly Revenue Breakdown & Visual Chart */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 md:p-6 mb-8 shadow-sm">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <div className="flex items-center gap-2">
-              <BarChart3 className="text-red-600" size={20} />
-              <h3 className="font-bold text-base text-slate-800">Grafik & Rekapitulasi Pendapatan Bulanan ({new Date().getFullYear()})</h3>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">Rincian performa keuangan servis dan penjualan suku cadang per bulan</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <button
-              onClick={handleExportMonthlyExcel}
-              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-xs cursor-pointer shrink-0"
-              title="Download Laporan Rekap Bulanan (.xls)"
-            >
-              <Download size={14} />
-              <span>Export Laporan Bulanan</span>
-            </button>
-            <button
-              onClick={handleExportYearlyExcel}
-              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-xs cursor-pointer shrink-0"
-              title="Download Laporan Rekap Tahunan (.xls)"
-            >
-              <Download size={14} />
-              <span>Export Laporan Tahunan</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Visual Bar Chart */}
-        <div className="overflow-x-auto no-scrollbar pb-4 mb-4 border-b border-slate-100">
-          <div className="grid grid-cols-12 gap-2 md:gap-3 items-end min-w-[550px] pt-6 px-1">
-            {monthlyData.months.map((m) => {
-              const heightPercent = Math.max(8, Math.round((m.revenue / monthlyData.maxRevenue) * 100));
-              return (
-                <div key={m.monthIndex} className="flex flex-col items-center gap-2 justify-end group">
-                  <div className="text-[10px] font-bold text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap bg-slate-900 text-white px-1.5 py-0.5 rounded shadow-xs mb-1">
-                    Rp {Math.round(m.revenue / 1000).toLocaleString('id-ID')}rb
-                  </div>
-                  <div className="w-full bg-slate-100 rounded-t-lg overflow-hidden h-28 md:h-32 flex items-end">
-                    <div 
-                      className={`w-full transition-all duration-500 rounded-t-lg ${
-                        m.revenue > 0 ? 'bg-red-600 group-hover:bg-red-700 shadow-xs' : 'bg-slate-200'
-                      }`}
-                      style={{ height: `${heightPercent}%` }}
-                    />
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-600 group-hover:text-red-600 transition-colors shrink-0 mt-1">
-                    {m.name}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Quick Summary Strip */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500 font-semibold pt-1">
-          <div>
-            Total Transaksi Lunas Tahun Ini: <span className="font-extrabold text-slate-800">{monthlyData.months.reduce((s, m) => s + m.count, 0)} Servis</span>
-          </div>
-          <div>
-            Total Pendapatan Terkumpul: <span className="font-black text-red-600 text-sm">{formatRupiah(monthlyData.months.reduce((s, m) => s + m.revenue, 0))}</span>
-          </div>
-        </div>
-      </div>
+      {/* Monthly Revenue Breakdown & Interactive Visual Chart (Recharts) */}
+      <InteractiveCharts
+        monthlyData={monthlyData}
+        invoices={invoices}
+        onExportMonthlyExcel={handleExportMonthlyExcel}
+        onExportYearlyExcel={handleExportYearlyExcel}
+      />
 
       {/* Filter & Search Section + Action Buttons */}
       <div className="flex flex-col space-y-4 mb-6">
@@ -635,13 +590,15 @@ export default function Dashboard({
             <div className="p-10 text-center text-slate-400 space-y-3">
               <FileText size={44} className="mx-auto text-slate-300 opacity-60" />
               <p className="text-sm font-semibold text-slate-600">Belum ada data invoice servis</p>
-              <button 
-                onClick={onAddNew}
-                className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
-              >
-                <Plus size={16} />
-                <span>+ Buat Invoice Pertama</span>
-              </button>
+              {userRole !== 'view-only' && (
+                <button 
+                  onClick={onAddNew}
+                  className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                >
+                  <Plus size={16} />
+                  <span>+ Buat Invoice Pertama</span>
+                </button>
+              )}
             </div>
           ) : (
             filteredInvoices.map((inv) => (
@@ -678,27 +635,31 @@ export default function Dashboard({
                           >
                             <Eye size={14} /> Detail
                           </button>
-                          <button 
-                            onClick={() => {
-                              onEditInvoice(inv);
-                              setActiveMenuId(null);
-                            }}
-                            className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <FileEdit size={14} /> Edit
-                          </button>
-                          <hr className="border-slate-100" />
-                          <button 
-                            onClick={() => {
-                              if (confirm('Hapus invoice ini?')) {
-                                onDeleteInvoice(inv.id);
-                              }
-                              setActiveMenuId(null);
-                            }}
-                            className="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <Trash2 size={14} /> Hapus
-                          </button>
+                          {userRole !== 'view-only' && (
+                            <>
+                              <button 
+                                onClick={() => {
+                                  onEditInvoice(inv);
+                                  setActiveMenuId(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                              >
+                                <FileEdit size={14} /> Edit
+                              </button>
+                              <hr className="border-slate-100" />
+                              <button 
+                                onClick={() => {
+                                  if (confirm('Hapus invoice ini?')) {
+                                    onDeleteInvoice(inv.id);
+                                  }
+                                  setActiveMenuId(null);
+                                }}
+                                className="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                              >
+                                <Trash2 size={14} /> Hapus
+                              </button>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
@@ -751,7 +712,7 @@ export default function Dashboard({
                     <div className="max-w-xs mx-auto space-y-3">
                       <FileText size={48} className="mx-auto text-slate-300 opacity-60" />
                       <p className="text-sm font-semibold text-slate-600">Belum ada invoice servis terdaftar</p>
-                      {activeDateFilter !== 'Riwayat' && (
+                      {activeDateFilter !== 'Riwayat' && userRole !== 'view-only' && (
                         <button 
                           onClick={onAddNew}
                           className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
@@ -814,24 +775,28 @@ export default function Dashboard({
                         >
                           <Eye size={16} />
                         </button>
-                        <button 
-                          onClick={() => onEditInvoice(inv)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                          title="Edit"
-                        >
-                          <FileEdit size={16} />
-                        </button>
-                        <button 
-                          onClick={() => {
-                            if (confirm('Hapus invoice ini?')) {
-                              onDeleteInvoice(inv.id);
-                            }
-                          }}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                          title="Hapus"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        {userRole !== 'view-only' && (
+                          <>
+                            <button 
+                              onClick={() => onEditInvoice(inv)}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                              title="Edit"
+                            >
+                              <FileEdit size={16} />
+                            </button>
+                            <button 
+                              onClick={() => {
+                                if (confirm('Hapus invoice ini?')) {
+                                  onDeleteInvoice(inv.id);
+                                }
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              title="Hapus"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -843,7 +808,7 @@ export default function Dashboard({
       </div>
 
       {/* Tombol Bulat + Buat Invoice di Sebelah Kanan Tabel (Hanya muncul di Hari Ini & Semua) */}
-      {activeDateFilter !== 'Riwayat' && (
+      {activeDateFilter !== 'Riwayat' && userRole !== 'view-only' && (
         <div className="pb-1">
           <button 
             onClick={onAddNew}

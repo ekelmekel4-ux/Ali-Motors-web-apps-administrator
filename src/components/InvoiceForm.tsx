@@ -19,11 +19,14 @@ import {
   CheckCircle2,
   AlertCircle,
   Mail,
-  MessageSquare
+  MessageSquare,
+  RefreshCw,
+  AlertTriangle
 } from 'lucide-react';
 import { Invoice, InvoiceItem, InvoiceStatus, PaymentMethod, ServiceItem } from '../types';
 import { INITIAL_SERVICES } from '../data/mockData';
 import { syncSendEmail } from '../services/api';
+import { generateAndShareInvoicePdf } from '../utils/generateInvoicePdf';
 
 interface InvoiceFormProps {
   invoiceToEdit?: Invoice | null;
@@ -60,6 +63,8 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
   const [showShareModal, setShowShareModal] = useState(false);
   const [activeSearchIndex, setActiveSearchIndex] = useState<number | null>(null);
   const [lastSavedInvoice, setLastSavedInvoice] = useState<Invoice | null>(null);
+  const [shareStatus, setShareStatus] = useState<'generating' | 'uploading' | 'done' | 'error' | null>(null);
+  const [shareMessage, setShareMessage] = useState('');
 
   // Populate data if editing
   useEffect(() => {
@@ -427,7 +432,7 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
                                     <div>
                                       <span className="font-semibold text-slate-800 group-hover:text-red-700 block mb-0.5">{srv.name}</span>
                                       <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                                        srv.category === 'Spare Part' ? 'bg-amber-100 text-amber-800' : 'bg-red-50 text-red-700 border border-red-100'
+                                        srv.category === 'Suku Cadang' ? 'bg-amber-100 text-amber-800' : 'bg-red-50 text-red-700 border border-red-100'
                                       }`}>{srv.category}</span>
                                     </div>
                                     <span className="font-bold text-red-600 ml-2 shrink-0">Rp {srv.price.toLocaleString('id-ID')}</span>
@@ -586,49 +591,42 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
                 </div>
               </div>
 
+              {shareStatus && shareStatus !== 'done' && (
+                <div className={`mb-4 p-2.5 rounded-xl text-xs font-semibold text-center ${
+                  shareStatus === 'error' ? 'bg-rose-50 text-rose-850' : 'bg-amber-50 text-amber-850'
+                }`}>
+                  {shareMessage || 'Sedang memproses...'}
+                </div>
+              )}
+
               <div className="flex gap-3 justify-center">
                 <button 
-                  onClick={() => {
-                    const phone = customerPhone.replace(/[^0-9]/g, '');
-                    let cleanPhone = phone;
-                    if (cleanPhone.startsWith('0')) {
-                      cleanPhone = '62' + cleanPhone.substring(1);
+                  onClick={async () => {
+                    if (lastSavedInvoice) {
+                      await generateAndShareInvoicePdf(lastSavedInvoice, (status, msg) => {
+                        setShareStatus(status);
+                        if (msg) setShareMessage(msg);
+                        if (status === 'done' || status === 'error') {
+                          setTimeout(() => setShareStatus(null), 3000);
+                        }
+                      });
                     }
-
-                    const itemsText = items.filter(i => i.description.trim())
-                      .map((item, idx) => `${idx + 1}. ${item.description} (${item.quantity}x) - Rp ${(item.quantity * item.unitPrice).toLocaleString('id-ID')}`)
-                      .join('\n');
-
-                    const message = `*ALI MOTOR*\n` +
-                      `Layanan Servis & Suku Cadang Motor Bergaransi\n` +
-                      `------------------------------------------\n` +
-                      `Halo *${customerName}*,\n` +
-                      `Berikut adalah rincian Invoice servis motor Anda:\n\n` +
-                      `📄 *No. Invoice:* ${lastSavedInvoice?.id || 'INV'}\n` +
-                      `🏍️ *Motor:* ${vehicleModel} (${vehiclePlate})\n` +
-                      `📌 *Status:* ${status}\n\n` +
-                      `*Rincian Pekerjaan & Part:*\n${itemsText}\n\n` +
-                      `💰 *Total Tagihan:* *Rp ${totalAkhir.toLocaleString('id-ID')}*\n` +
-                      `------------------------------------------\n` +
-                      `Terima kasih telah mempercayakan motor Anda di *Ali Motor*! 🙏`;
-
-                    const encodedMessage = encodeURIComponent(message);
-                    const whatsappUrl = cleanPhone 
-                      ? `https://wa.me/${cleanPhone}?text=${encodedMessage}` 
-                      : `https://wa.me/?text=${encodedMessage}`;
-
-                    const a = document.createElement('a');
-                    a.href = whatsappUrl;
-                    a.target = '_blank';
-                    a.rel = 'noopener noreferrer';
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
                   }}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+                  disabled={!lastSavedInvoice || shareStatus === 'generating' || shareStatus === 'uploading'}
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
                 >
-                  <MessageSquare size={16} />
-                  Kirim ke WhatsApp
+                  {shareStatus === 'generating' || shareStatus === 'uploading' ? (
+                    <RefreshCw size={16} className="animate-spin" />
+                  ) : (
+                    <MessageSquare size={16} />
+                  )}
+                  <span>
+                    {shareStatus === 'generating'
+                      ? 'Membuat PDF...'
+                      : shareStatus === 'uploading'
+                      ? 'Mengunggah...'
+                      : 'PDF + Kirim WA'}
+                  </span>
                 </button>
                 <button 
                   onClick={() => {

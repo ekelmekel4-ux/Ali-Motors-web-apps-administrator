@@ -10,6 +10,7 @@ import {
   Wrench, 
   Menu, 
   User as UserIcon,
+  LogOut,
   Settings,
   Database,
   X,
@@ -26,6 +27,7 @@ import InvoiceForm from './components/InvoiceForm';
 import CustomerList from './components/CustomerList';
 import ServiceCatalog from './components/ServiceCatalog';
 import InvoiceDetail from './components/InvoiceDetail';
+import Login from './components/Login';
 import { 
   getStoredSheetUrl, 
   setStoredSheetUrl,
@@ -40,8 +42,33 @@ import {
 
 import logoEmblem from './assets/logo_emblem.png';
 import logoText from './assets/logo_text.png';
+import loginBg from './assets/login_bg.png';
+import Gear3D from './components/Gear3D';
 
 export default function App() {
+  // User Session State
+  const [user, setUser] = useState<{ username: string; role: 'administrator' | 'view-only' } | null>(() => {
+    const saved = localStorage.getItem('alimotor_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  const handleLogout = () => {
+    if (confirm('Apakah Anda yakin ingin keluar dari sistem?')) {
+      localStorage.removeItem('alimotor_user');
+      setUser(null);
+    }
+  };
+
+  // Auto-detect and reset old Google Apps Script URL in localStorage
+  useEffect(() => {
+    const newUrl = 'https://script.google.com/macros/s/AKfycbyqsJT13CfBq4PzoVS0QrNGo0t5R-kb_XpFiNYw6h7gmOKzpDbP5GdHruFYUQIqKMLemg/exec';
+    const currentStored = localStorage.getItem('alimotor_sheet_url');
+    // If it's an old default or a different URL from the new target, reset it
+    if (currentStored && currentStored !== newUrl) {
+      localStorage.removeItem('alimotor_sheet_url');
+    }
+  }, []);
+
   // Navigation & Screen States
   const [activeTab, setActiveTab] = useState<'invoices' | 'customers' | 'services'>('invoices');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
@@ -173,8 +200,45 @@ export default function App() {
 
   const isConnected = !!getStoredSheetUrl();
 
+  if (!user) {
+    return (
+      <Login 
+        onLoginSuccess={(session) => {
+          localStorage.setItem('alimotor_user', JSON.stringify(session));
+          setUser(session);
+        }}
+      />
+    );
+  }
   return (
-    <div className="min-h-screen bg-[#faf8f8] text-slate-800 pb-8 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#faf9f9] text-slate-800 pb-8 flex flex-col font-sans app-workspace-mode">
+      {/* Viewport-locked background container with overflow-hidden to prevent scrollbars */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0 print:hidden">
+        {/* Background Workshop Image Watermark (Higher Opacity) */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center opacity-[0.08]" 
+          style={{ backgroundImage: `url(${loginBg})` }}
+        ></div>
+        
+        {/* Ambient glowing color blobs */}
+        <div className="absolute top-20 right-0 w-[550px] h-[550px] rounded-full bg-red-500/[0.04] blur-[130px]"></div>
+        <div className="absolute bottom-0 left-20 w-[650px] h-[650px] rounded-full bg-slate-500/[0.04] blur-[150px]"></div>
+
+        {/* 3D Gear System (Clockwork assembly rotating behind the content cards) */}
+        {/* 1. Large Gear (Bottom Right) */}
+        <div className="absolute -bottom-20 -right-20 w-[450px] h-[450px] opacity-[0.15]">
+          <Gear3D speed={0.12} size={2.5} color="rgba(220, 38, 38, 0.2)" nodeColor="rgba(220, 38, 38, 0.3)" />
+        </div>
+        {/* 2. Medium Gear (Middle Left) */}
+        <div className="absolute top-[30%] -left-20 w-[350px] h-[350px] opacity-[0.1]">
+          <Gear3D speed={-0.18} size={1.8} color="rgba(71, 85, 105, 0.15)" nodeColor="rgba(71, 85, 105, 0.25)" />
+        </div>
+        {/* 3. Small Gear (Top Right) */}
+        <div className="absolute -top-20 right-[20%] w-[280px] h-[280px] opacity-[0.08]">
+          <Gear3D speed={0.25} size={1.3} color="rgba(220, 38, 38, 0.12)" nodeColor="rgba(220, 38, 38, 0.18)" />
+        </div>
+      </div>
+
       {/* TopAppBar header */}
       <header className="fixed top-0 w-full z-40 flex justify-between items-center px-4 md:px-8 h-16 bg-white border-b border-red-100 shadow-sm">
         <div className="flex items-center gap-3">
@@ -208,14 +272,28 @@ export default function App() {
         </div>
         
         <div className="flex items-center gap-3">
-          <button className="text-red-600 hover:text-red-800 cursor-pointer p-1.5 hover:bg-red-50 rounded-xl transition-all">
-            <UserIcon size={20} />
+          <div className="hidden sm:flex flex-col items-end text-right">
+            <span className="text-xs font-bold text-slate-800">{user?.username}</span>
+            <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${
+              user?.role === 'administrator' 
+                ? 'bg-red-50 text-red-700 border-red-100' 
+                : 'bg-slate-100 text-slate-600 border-slate-200'
+            }`}>
+              {user?.role === 'administrator' ? 'Administrator' : 'View Only'}
+            </span>
+          </div>
+          <button 
+            onClick={handleLogout}
+            className="text-red-600 hover:text-white hover:bg-red-600 cursor-pointer p-2 rounded-xl transition-all border border-red-100 hover:border-red-600 flex items-center justify-center"
+            title="Keluar / Logout"
+          >
+            <LogOut size={16} />
           </button>
         </div>
       </header>
 
       {/* Primary body layout */}
-      <div className="flex pt-16 flex-1">
+      <div className="flex pt-16 flex-1 relative z-10">
         {/* Backdrop for Mobile Sidebar Drawer */}
         {isSidebarOpen && (
           <div 
@@ -225,10 +303,10 @@ export default function App() {
         )}
 
         {/* Sidebar Navigation */}
-        <aside className={`fixed top-16 left-0 h-[calc(100vh-4rem)] w-64 bg-slate-50 border-r border-slate-200 flex flex-col p-4 justify-between z-40 transition-all duration-300 ease-in-out ${
+        <aside className={`fixed top-16 left-0 h-[calc(100vh-4rem)] w-64 bg-white/85 backdrop-blur-md border-r border-slate-200/60 flex flex-col p-4 justify-between z-40 transition-all duration-300 ease-in-out ${
           isSidebarOpen ? 'translate-x-0 shadow-xl md:shadow-none' : '-translate-x-full'
         }`}>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <button 
               onClick={() => {
                 setIsCreatingInvoice(false);
@@ -237,10 +315,10 @@ export default function App() {
                 setActiveTab('invoices');
                 if (window.innerWidth < 768) setIsSidebarOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all cursor-pointer ${
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all duration-200 cursor-pointer ${
                 activeTab === 'invoices' && !isCreatingInvoice && !invoiceToEdit && !selectedInvoice
-                  ? 'bg-red-50 text-red-600 shadow-sm border border-red-100 font-bold' 
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
+                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20 font-bold border-0 hover:scale-[1.01] active:scale-[0.99]' 
+                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
               }`}
             >
               <FileText size={18} />
@@ -255,10 +333,10 @@ export default function App() {
                 setActiveTab('customers');
                 if (window.innerWidth < 768) setIsSidebarOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all cursor-pointer ${
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all duration-200 cursor-pointer ${
                 activeTab === 'customers' 
-                  ? 'bg-red-50 text-red-600 shadow-sm border border-red-100 font-bold' 
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
+                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20 font-bold border-0 hover:scale-[1.01] active:scale-[0.99]' 
+                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
               }`}
             >
               <Users size={18} />
@@ -273,10 +351,10 @@ export default function App() {
                 setActiveTab('services');
                 if (window.innerWidth < 768) setIsSidebarOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all cursor-pointer ${
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all duration-200 cursor-pointer ${
                 activeTab === 'services' 
-                  ? 'bg-red-50 text-red-600 shadow-sm border border-red-100 font-bold' 
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800'
+                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20 font-bold border-0 hover:scale-[1.01] active:scale-[0.99]' 
+                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
               }`}
             >
               <Wrench size={18} />
@@ -284,8 +362,8 @@ export default function App() {
             </button>
           </div>
 
-          <div className="border-t border-slate-200 pt-4 text-center">
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">ALI MOTOR SYSTEM v1.0</p>
+          <div className="border-t border-slate-200/50 pt-4 text-center">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ALI MOTOR SYSTEM v1.0</p>
           </div>
         </aside>
 
@@ -324,6 +402,7 @@ export default function App() {
                       setInvoiceToEdit(selectedInvoice);
                       setSelectedInvoice(null);
                     }}
+                    userRole={user?.role}
                   />
                 );
               }
@@ -338,6 +417,7 @@ export default function App() {
                       onEditInvoice={(inv) => setInvoiceToEdit(inv)}
                       onDeleteInvoice={handleDeleteInvoice}
                       onSelectInvoice={(inv) => setSelectedInvoice(inv)}
+                      userRole={user?.role}
                     />
                   );
                 case 'customers':
@@ -348,6 +428,7 @@ export default function App() {
                       services={services}
                       onAddService={handleAddService}
                       onDeleteService={handleDeleteService}
+                      userRole={user?.role}
                     />
                   );
               }
