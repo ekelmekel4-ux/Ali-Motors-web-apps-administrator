@@ -14,6 +14,8 @@ import {
   FileText, 
   Check, 
   ChevronLeft,
+  ChevronDown,
+  Cog,
   Wrench,
   Search,
   CheckCircle2,
@@ -34,6 +36,68 @@ interface InvoiceFormProps {
   onSave: (invoice: Invoice, sendEmail?: boolean) => void;
   onCancel: () => void;
 }
+
+interface DropdownOption {
+  value: string;
+  label: string;
+  icon?: React.ReactNode;
+}
+
+function SelectDropdown({
+  value,
+  options,
+  onChange,
+  className = '',
+  buttonClassName = 'bg-white',
+}: {
+  value: string;
+  options: DropdownOption[];
+  onChange: (value: string) => void;
+  className?: string;
+  buttonClassName?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((o) => o.value === value);
+  return (
+    <div className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`w-full flex items-center justify-between gap-2 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 shadow-xs hover:border-slate-300 focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition-colors cursor-pointer ${buttonClassName}`}
+      >
+        <span className="flex items-center gap-1.5 min-w-0">
+          {selected?.icon}
+          <span className="truncate">{selected?.label}</span>
+        </span>
+        <ChevronDown size={15} className={`text-slate-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <>
+          <button type="button" aria-hidden="true" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-full mt-1.5 w-full min-w-36 bg-white border border-slate-200 rounded-xl shadow-lg z-50 py-1">
+            {options.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => { onChange(opt.value); setOpen(false); }}
+                className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors cursor-pointer ${opt.value === value ? 'bg-red-50 text-red-700 font-bold' : 'text-slate-700 hover:bg-slate-50'}`}
+              >
+                {opt.icon}
+                <span className="flex-1">{opt.label}</span>
+                {opt.value === value && <Check size={15} />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const TYPE_OPTIONS: DropdownOption[] = [
+  { value: 'Jasa', label: 'Jasa', icon: <Wrench size={14} className="text-red-500 shrink-0" /> },
+  { value: 'Spare Part', label: 'Part', icon: <Cog size={14} className="text-slate-500 shrink-0" /> },
+];
 
 export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel }: InvoiceFormProps) {
   const catalogList = services && services.length > 0 ? services : INITIAL_SERVICES;
@@ -319,15 +383,16 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
 
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Status Pembayaran</label>
-                <select 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 focus:border-red-500 focus:bg-white focus:ring-1 focus:ring-red-500 outline-none transition-all text-sm text-slate-800"
+                <SelectDropdown
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as InvoiceStatus)}
-                >
-                  <option value="Belum Bayar">Belum Bayar</option>
-                  <option value="Lunas">Lunas</option>
-                  <option value="Terlambat">Terlambat</option>
-                </select>
+                  options={[
+                    { value: 'Belum Bayar', label: 'Belum Bayar' },
+                    { value: 'Lunas', label: 'Lunas' },
+                    { value: 'Terlambat', label: 'Terlambat' },
+                  ]}
+                  onChange={(v) => setStatus(v as InvoiceStatus)}
+                  buttonClassName="px-4 py-3 bg-slate-50 shadow-none"
+                />
               </div>
             </div>
           </section>
@@ -352,15 +417,133 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
               </button>
             </div>
 
-            <div className="w-full">
+            {/* Mobile: kartu per baris item */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {items.map((item, index) => (
+                <div key={item.id} className="p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <SelectDropdown
+                      value={item.type || 'Jasa'}
+                      options={TYPE_OPTIONS}
+                      onChange={(v) => handleItemChange(index, 'type', v as 'Jasa' | 'Spare Part')}
+                      className="flex-1"
+                      buttonClassName="px-3 py-2.5"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveLine(index)}
+                      className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer shrink-0"
+                      title="Hapus baris"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+
+                  <div className="relative">
+                    <div className="relative flex items-center">
+                      <input
+                        type="text"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-8 py-2.5 text-sm text-slate-800 placeholder-slate-400 font-semibold focus:bg-white focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition-all shadow-xs"
+                        placeholder="Ketik jasa servis atau spare part..."
+                        value={item.description}
+                        onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                        onFocus={() => setActiveSearchIndex(index)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setActiveSearchIndex(activeSearchIndex === index ? null : index)}
+                        className="absolute right-2 p-1 text-slate-400 hover:text-red-600 rounded-md shrink-0 cursor-pointer"
+                        title="Buka Katalog"
+                      >
+                        <Search size={14} />
+                      </button>
+                    </div>
+                    {/* Suggestion Dropdown (mobile) */}
+                    {activeSearchIndex === index && (() => {
+                      const searchKeyword = (item.description || '').toLowerCase().trim();
+                      const filteredCatalog = catalogList.filter(srv =>
+                        searchKeyword === '' ||
+                        srv.name.toLowerCase().includes(searchKeyword) ||
+                        (srv.category && srv.category.toLowerCase().includes(searchKeyword))
+                      );
+                      return (
+                        <div className="absolute left-0 mt-2 w-full bg-white border border-slate-200 rounded-xl shadow-2xl z-50 py-1 divide-y divide-slate-100 max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                          <div className="p-2.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 flex justify-between items-center sticky top-0 z-10 border-b border-slate-100">
+                            <span>Pilih Katalog Ali Motor ({filteredCatalog.length})</span>
+                            <button
+                              type="button"
+                              onClick={() => setActiveSearchIndex(null)}
+                              className="text-slate-500 hover:text-slate-800 font-bold cursor-pointer"
+                            >
+                              Tutup
+                            </button>
+                          </div>
+                          {filteredCatalog.length === 0 ? (
+                            <div className="p-3 text-xs text-slate-400 text-center font-medium">
+                              Tidak ada di katalog (opsi ini akan dicatat sebagai item baru)
+                            </div>
+                          ) : (
+                            filteredCatalog.map(srv => (
+                              <button
+                                key={srv.id}
+                                type="button"
+                                className="w-full text-left px-3.5 py-2.5 hover:bg-red-50/60 transition-colors flex justify-between items-center text-xs cursor-pointer group"
+                                onClick={() => selectServiceTemplate(index, srv)}
+                              >
+                                <div>
+                                  <span className="font-semibold text-slate-800 group-hover:text-red-700 block mb-0.5">{srv.name}</span>
+                                  <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                                    srv.category === 'Suku Cadang' ? 'bg-amber-100 text-amber-800' : 'bg-red-50 text-red-700 border border-red-100'
+                                  }`}>{srv.category}</span>
+                                </div>
+                                <span className="font-bold text-red-600 ml-2 shrink-0">Rp {srv.price.toLocaleString('id-ID')}</span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">Jumlah</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-center text-sm font-semibold text-slate-800 focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition-all shadow-xs"
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(index, 'quantity', Number(e.target.value))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">Harga (Rp)</label>
+                      <input
+                        type="number"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-right text-sm font-bold text-slate-800 placeholder-slate-400 focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none transition-all shadow-xs"
+                        placeholder="0"
+                        value={item.unitPrice || ''}
+                        onChange={(e) => handleItemChange(index, 'unitPrice', Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="flex flex-col justify-end pb-1 text-right">
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Total</span>
+                      <span className="text-sm font-bold text-slate-800">Rp {(item.quantity * item.unitPrice).toLocaleString('id-ID')}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block w-full">
               <table className="w-full text-left border-collapse table-auto">
                 <thead>
                   <tr className="bg-slate-50 text-slate-500 font-semibold text-xs border-b border-slate-100 uppercase tracking-wider">
-                    <th className="px-2 py-3.5 w-24 md:w-28">Jenis / Tipe</th>
-                    <th className="px-3 py-3.5">Deskripsi Item & Jasa</th>
-                    <th className="px-1.5 py-3.5 w-14 text-center">Jumlah</th>
-                    <th className="px-2 py-3.5 w-24 md:w-28 text-right">Harga (Rp)</th>
-                    <th className="px-2 py-3.5 w-24 md:w-28 text-right">Total (Rp)</th>
+                    <th className="px-2 py-3.5 w-24 whitespace-nowrap">Jenis</th>
+                    <th className="px-3 py-3.5 whitespace-nowrap">Deskripsi</th>
+                    <th className="px-1.5 py-3.5 w-14 text-center whitespace-nowrap">Jumlah</th>
+                    <th className="px-2 py-3.5 w-28 text-right whitespace-nowrap">Harga (Rp)</th>
+                    <th className="px-2 py-3.5 w-28 text-right whitespace-nowrap">Total (Rp)</th>
                     <th className="px-1 py-3.5 w-8 text-center"></th>
                   </tr>
                 </thead>
@@ -368,14 +551,12 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
                   {items.map((item, index) => (
                     <tr key={item.id} className="hover:bg-slate-50/20 transition-colors">
                       <td className="px-1.5 py-2.5">
-                        <select 
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-1.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-red-500 cursor-pointer shadow-xs"
+                        <SelectDropdown
                           value={item.type || 'Jasa'}
-                          onChange={(e) => handleItemChange(index, 'type', e.target.value as 'Jasa' | 'Spare Part')}
-                        >
-                          <option value="Jasa">🛠️ Jasa</option>
-                          <option value="Spare Part">⚙️ Part</option>
-                        </select>
+                          options={TYPE_OPTIONS}
+                          onChange={(v) => handleItemChange(index, 'type', v as 'Jasa' | 'Spare Part')}
+                          buttonClassName="px-2.5 py-2 text-xs bg-slate-50"
+                        />
                       </td>
                       <td className="px-2 py-2.5 relative">
                         <div className="relative flex items-center">

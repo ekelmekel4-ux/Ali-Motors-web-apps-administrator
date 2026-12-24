@@ -4,12 +4,14 @@ import logoEmblem from '../assets/logo_emblem.png';
 import logoText from '../assets/logo_text.png';
 import loginBg from '../assets/login_bg.png';
 import Gear3D from './Gear3D';
+import { auth } from '../services/auth';
 
 interface LoginProps {
   onLoginSuccess: (session: { username: string; role: 'administrator' | 'view-only' }) => void;
 }
 
 export default function Login({ onLoginSuccess }: LoginProps) {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -31,30 +33,37 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     setTilt({ x: 0, y: 0 });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    setTimeout(() => {
-      const cleanUser = username.trim().toLowerCase();
-      const cleanPass = password;
-
-      if (cleanUser === 'admin' && cleanPass === 'admin123') {
-        onLoginSuccess({
-          username: 'Administrator',
-          role: 'administrator',
+    const email = username.trim().toLowerCase();
+    try {
+      if (mode === 'signup') {
+        const res: any = await auth.signUp.email({
+          email,
+          password,
+          name: email.split('@')[0],
         });
-      } else if (cleanUser === 'viewer' && cleanPass === 'viewer123') {
-        onLoginSuccess({
-          username: 'Viewer / Tamu',
-          role: 'view-only',
-        });
+        if (res?.error) {
+          setError(res.error.message || 'Gagal mendaftar. Coba lagi.');
+          setIsLoading(false);
+          return;
+        }
       } else {
-        setError('Username atau password salah. Silakan coba lagi.');
-        setIsLoading(false);
+        const res: any = await auth.signIn.email({ email, password });
+        if (res?.error) {
+          setError(res.error.message || 'Email atau password salah.');
+          setIsLoading(false);
+          return;
+        }
       }
-    }, 800);
+      onLoginSuccess({ username: email, role: 'view-only' });
+    } catch (err: any) {
+      setError(err?.message || 'Terjadi kesalahan. Coba lagi.');
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -104,28 +113,32 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           <div className="mb-6 space-y-1">
             <div className="flex items-center gap-2 text-slate-800">
               <Wrench size={18} className="text-red-600 animate-spin-slow" />
-              <h2 className="text-xl font-extrabold tracking-tight text-slate-800">Masuk Aplikasi</h2>
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-800">
+                {mode === 'signin' ? 'Masuk Aplikasi' : 'Daftar Akun Baru'}
+              </h2>
             </div>
             <p className="text-xs text-slate-500">
-              Masukkan kredensial akun Anda untuk mengakses sistem manajemen bengkel.
+              {mode === 'signin'
+                ? 'Masukkan email dan password akun Anda untuk mengakses sistem manajemen bengkel.'
+                : 'Buat akun dengan email dan password. Akun pertama otomatis menjadi administrator.'}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Username Input */}
+            {/* Email Input */}
             <div className="space-y-1.5">
               <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                Username Akun
+                Email Akun
               </label>
               <div className="relative group">
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-red-600 transition-colors">
                   <User size={16} />
                 </div>
                 <input
-                  type="text"
+                  type="email"
                   required
                   disabled={isLoading}
-                  placeholder="Contoh: admin"
+                  placeholder="Contoh: nama@email.com"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full bg-white/60 border border-slate-200 rounded-2xl pl-11 pr-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-red-500/50 focus:ring-2 focus:ring-red-500/10 transition-all font-medium disabled:opacity-50"
@@ -179,11 +192,24 @@ export default function Login({ onLoginSuccess }: LoginProps) {
               {isLoading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Memverifikasi...</span>
+                  <span>Memproses...</span>
                 </>
               ) : (
-                <span>Masuk Sekarang</span>
+                <span>{mode === 'signin' ? 'Masuk Sekarang' : 'Daftar Sekarang'}</span>
               )}
+            </button>
+
+            {/* Toggle masuk / daftar */}
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => {
+                setMode(mode === 'signin' ? 'signup' : 'signin');
+                setError('');
+              }}
+              className="w-full text-center text-xs font-semibold text-slate-500 hover:text-red-600 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {mode === 'signin' ? 'Belum punya akun? Daftar di sini' : 'Sudah punya akun? Masuk di sini'}
             </button>
           </form>
         </div>

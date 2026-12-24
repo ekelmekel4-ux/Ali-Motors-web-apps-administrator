@@ -421,51 +421,42 @@ export default function Dashboard({
       {/* Dashboard Summary Bento Grid */}
       <div id="bento-grid" className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         {/* TOTAL UNPAID */}
-        <div className="bg-white border border-slate-200/60 rounded-3xl p-6 flex flex-col justify-between h-34 shadow-[0_8px_30px_rgb(0,0,0,0.015)] relative overflow-hidden group hover:border-red-500/30 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(239,68,68,0.04)] transition-all duration-300">
-          <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-red-500 to-rose-500 opacity-70 group-hover:opacity-100 transition-opacity"></div>
-          {/* Subtle light glow on hover */}
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 100%, rgba(239, 68, 68, 0.04) 0%, transparent 65%)' }}></div>
-          <div>
-            <span className="font-bold text-[10px] tracking-wider text-slate-400 uppercase block mb-1">TOTAL BELUM BAYAR</span>
-            <span className="text-2xl md:text-3xl font-extrabold text-red-650 block tracking-tight">
-              {formatRupiah(totalUnpaid)}
+        <div className="bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-200">
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Total Belum Bayar</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600 shrink-0">
+              <Clock size={17} />
             </span>
           </div>
-          <div className="absolute right-4 bottom-4 text-red-100/70 group-hover:text-red-300/50 group-hover:scale-110 transition-all duration-300">
-            <Clock size={42} strokeWidth={1.5} />
-          </div>
+          <span className="text-2xl font-bold text-slate-800 tracking-tight">
+            {formatRupiah(totalUnpaid)}
+          </span>
         </div>
 
         {/* YEARLY REVENUE */}
-        <div className="bg-white border border-slate-200/60 rounded-3xl p-6 flex flex-col justify-between h-34 shadow-[0_8px_30px_rgb(0,0,0,0.015)] relative overflow-hidden group hover:border-emerald-500/30 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(16,185,129,0.04)] transition-all duration-300">
-          <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-emerald-500 to-teal-500 opacity-70 group-hover:opacity-100 transition-opacity"></div>
-          {/* Subtle light glow on hover */}
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.04) 0%, transparent 65%)' }}></div>
-          <div>
-            <span className="font-bold text-[10px] tracking-wider text-slate-400 uppercase block mb-1">PENDAPATAN TAHUN INI ({new Date().getFullYear()})</span>
-            <span className="text-2xl md:text-3xl font-extrabold text-emerald-650 block tracking-tight">
-              {formatRupiah(yearlyRevenue)}
+        <div className="bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-200">
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Pendapatan Tahun Ini ({new Date().getFullYear()})</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 shrink-0">
+              <Calendar size={17} />
             </span>
           </div>
-          <div className="absolute right-4 bottom-4 text-emerald-100/70 group-hover:text-emerald-300/50 group-hover:scale-110 transition-all duration-300">
-            <Calendar size={42} strokeWidth={1.5} />
-          </div>
+          <span className="text-2xl font-bold text-slate-800 tracking-tight">
+            {formatRupiah(yearlyRevenue)}
+          </span>
         </div>
 
         {/* DAILY REVENUE */}
-        <div className="bg-white border border-slate-200/60 rounded-3xl p-6 flex flex-col justify-between h-34 shadow-[0_8px_30px_rgb(0,0,0,0.015)] relative overflow-hidden group hover:border-slate-500/30 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_rgba(100,116,139,0.04)] transition-all duration-300">
-          <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-slate-650 to-slate-850 opacity-70 group-hover:opacity-100 transition-opacity"></div>
-          {/* Subtle light glow on hover */}
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 100%, rgba(100, 116, 139, 0.05) 0%, transparent 65%)' }}></div>
-          <div>
-            <span className="font-bold text-[10px] tracking-wider text-slate-400 uppercase block mb-1">PENDAPATAN HARI INI</span>
-            <span className="text-2xl md:text-3xl font-extrabold text-slate-800 block tracking-tight">
-              {formatRupiah(dailyRevenue)}
+        <div className="bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm hover:border-slate-300 hover:-translate-y-0.5 transition-all duration-200">
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Pendapatan Hari Ini</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600 shrink-0">
+              <TrendingUp size={17} />
             </span>
           </div>
-          <div className="absolute right-4 bottom-4 text-slate-200/70 group-hover:text-slate-400/50 group-hover:scale-110 transition-all duration-300">
-            <TrendingUp size={42} strokeWidth={1.5} />
-          </div>
+          <span className="text-2xl font-bold text-slate-800 tracking-tight">
+            {formatRupiah(dailyRevenue)}
+          </span>
         </div>
       </div>
 
@@ -484,7 +475,7 @@ export default function Dashboard({
           <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1 w-full sm:w-auto">
             <button
               onClick={() => setActiveDateFilter('Hari Ini')}
-              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 activeDateFilter === 'Hari Ini' ? 'bg-red-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -492,19 +483,19 @@ export default function Dashboard({
             </button>
             <button
               onClick={() => setActiveDateFilter('Riwayat')}
-              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 activeDateFilter === 'Riwayat' ? 'bg-red-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              🗂️ Riwayat (History)
+              🗂️ <span className="sm:hidden">Riwayat</span><span className="hidden sm:inline">Riwayat (History)</span>
             </button>
             <button
               onClick={() => setActiveDateFilter('Semua')}
-              className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 activeDateFilter === 'Semua' ? 'bg-red-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              🌐 Semua Transaksi
+              🌐 <span className="sm:hidden">Semua</span><span className="hidden sm:inline">Semua Transaksi</span>
             </button>
           </div>
 
@@ -533,10 +524,10 @@ export default function Dashboard({
             )}
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0 w-full md:w-auto">
+          <div className="grid grid-cols-2 gap-2 w-full md:flex md:items-center md:w-auto">
             <button 
               onClick={handleExportExcel}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold flex items-center gap-2 transition-all shrink-0 shadow-sm cursor-pointer"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold flex items-center justify-center gap-2 transition-all shrink-0 shadow-sm cursor-pointer"
               title="Export Laporan Tabel Excel (.xlsx)"
             >
               <FileSpreadsheet size={15} />
@@ -545,7 +536,7 @@ export default function Dashboard({
 
             <button 
               onClick={() => setActiveStatusFilter('All')}
-              className={`px-3.5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0 shadow-sm cursor-pointer ${
+              className={`px-3.5 py-2.5 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0 shadow-sm cursor-pointer ${
                 activeStatusFilter === 'All' 
                   ? 'bg-slate-800 text-white font-bold ring-2 ring-slate-200 scale-95' 
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -557,7 +548,7 @@ export default function Dashboard({
             
             <button 
               onClick={() => setActiveStatusFilter('Lunas')}
-              className={`px-3.5 py-2.5 rounded-full text-xs font-semibold transition-all shrink-0 shadow-sm cursor-pointer ${
+              className={`px-3.5 py-2.5 rounded-full text-xs font-semibold flex items-center justify-center transition-all shrink-0 shadow-sm cursor-pointer ${
                 activeStatusFilter === 'Lunas' 
                   ? 'bg-slate-800 text-white font-bold ring-2 ring-slate-200 scale-95' 
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -568,7 +559,7 @@ export default function Dashboard({
 
             <button 
               onClick={() => setActiveStatusFilter('Belum Bayar')}
-              className={`px-3.5 py-2.5 rounded-full text-xs font-semibold transition-all shrink-0 shadow-sm cursor-pointer ${
+              className={`px-3.5 py-2.5 rounded-full text-xs font-semibold flex items-center justify-center transition-all shrink-0 shadow-sm cursor-pointer ${
                 activeStatusFilter === 'Belum Bayar' 
                   ? 'bg-slate-800 text-white font-bold ring-2 ring-slate-200 scale-95' 
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
@@ -580,25 +571,29 @@ export default function Dashboard({
         </div>
       </div>
 
-      {/* Container Tabel + Tombol Tambah di Sebelah Kanan Bagian Bawah */}
+      {/* Container Tabel Invoice */}
       <div className="flex items-end gap-3 md:gap-4">
         {/* Invoice Table (Desktop) / Cards (Mobile) */}
         <div className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          {/* Header tabel — tombol tambah invoice */}
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-slate-100">
+            <span className="text-sm font-bold text-slate-700">Daftar Invoice</span>
+            {activeDateFilter !== 'Riwayat' && userRole !== 'view-only' && (
+              <button
+                onClick={onAddNew}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
+              >
+                <Plus size={15} />
+                Invoice Baru
+              </button>
+            )}
+          </div>
         {/* Mobile View */}
         <div className="block md:hidden divide-y divide-slate-100">
           {filteredInvoices.length === 0 ? (
             <div className="p-10 text-center text-slate-400 space-y-3">
               <FileText size={44} className="mx-auto text-slate-300 opacity-60" />
               <p className="text-sm font-semibold text-slate-600">Belum ada data invoice servis</p>
-              {userRole !== 'view-only' && (
-                <button 
-                  onClick={onAddNew}
-                  className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
-                >
-                  <Plus size={16} />
-                  <span>+ Buat Invoice Pertama</span>
-                </button>
-              )}
             </div>
           ) : (
             filteredInvoices.map((inv) => (
@@ -712,15 +707,6 @@ export default function Dashboard({
                     <div className="max-w-xs mx-auto space-y-3">
                       <FileText size={48} className="mx-auto text-slate-300 opacity-60" />
                       <p className="text-sm font-semibold text-slate-600">Belum ada invoice servis terdaftar</p>
-                      {activeDateFilter !== 'Riwayat' && userRole !== 'view-only' && (
-                        <button 
-                          onClick={onAddNew}
-                          className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer"
-                        >
-                          <Plus size={16} />
-                          <span>+ Buat Invoice Pertama</span>
-                        </button>
-                      )}
                     </div>
                   </td>
                 </tr>
@@ -807,18 +793,6 @@ export default function Dashboard({
         </div>
       </div>
 
-      {/* Tombol Bulat + Buat Invoice di Sebelah Kanan Tabel (Hanya muncul di Hari Ini & Semua) */}
-      {activeDateFilter !== 'Riwayat' && userRole !== 'view-only' && (
-        <div className="pb-1">
-          <button 
-            onClick={onAddNew}
-            className="w-13 h-13 md:w-14 md:h-14 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-all shrink-0 cursor-pointer"
-            title="Buat Invoice Baru"
-          >
-            <Plus size={28} />
-          </button>
-        </div>
-      )}
     </div>
   </div>
   );

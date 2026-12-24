@@ -37,24 +37,53 @@ import {
   syncDeleteInvoice, 
   syncSaveService, 
   syncDeleteService,
-  sanitizeInvoice
+  sanitizeInvoice,
+  apiGetMe
 } from './services/api';
+import { auth } from './services/auth';
 
 import logoEmblem from './assets/logo_emblem.png';
 import logoText from './assets/logo_text.png';
 import loginBg from './assets/login_bg.png';
 import Gear3D from './components/Gear3D';
 
-export default function App() {
-  // User Session State
-  const [user, setUser] = useState<{ username: string; role: 'administrator' | 'view-only' } | null>(() => {
-    const saved = localStorage.getItem('alimotor_user');
-    return saved ? JSON.parse(saved) : null;
-  });
+type NavKey = 'invoices' | 'customers' | 'services';
 
-  const handleLogout = () => {
+const NAV_ITEMS: { key: NavKey; label: string; shortLabel: string; icon: typeof FileText }[] = [
+  { key: 'invoices', label: 'Invoices Servis', shortLabel: 'Invoice', icon: FileText },
+  { key: 'customers', label: 'Pelanggan', shortLabel: 'Pelanggan', icon: Users },
+  { key: 'services', label: 'Katalog Servis & Part', shortLabel: 'Katalog', icon: Wrench },
+];
+
+export default function App() {
+  // User Session State (Neon Auth)
+  const [user, setUser] = useState<{ username: string; role: 'administrator' | 'view-only' } | null>(null);
+
+  // Pulihkan sesi login saat aplikasi dibuka / di-reload
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const { data } = await auth.getSession({ query: {} });
+        if (data?.user && mounted) {
+          const me = await apiGetMe();
+          if (mounted) {
+            setUser({
+              username: (data.user as any).email || data.user.name || 'Pengguna',
+              role: me.role,
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal memulihkan sesi:', e);
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  const handleLogout = async () => {
     if (confirm('Apakah Anda yakin ingin keluar dari sistem?')) {
-      localStorage.removeItem('alimotor_user');
+      try { await auth.signOut({}); } catch {}
       setUser(null);
     }
   };
@@ -75,6 +104,23 @@ export default function App() {
   const [invoiceToEdit, setInvoiceToEdit] = useState<Invoice | null>(null);
   const [isCreatingInvoice, setIsCreatingInvoice] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 768);
+
+  // Header sembunyi saat scroll ke bawah, muncul lagi saat scroll ke atas
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > lastY + 4 && y > 10) {
+        setIsHeaderVisible(false);
+      } else if (y < lastY - 4) {
+        setIsHeaderVisible(true);
+      }
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Database Connection Modal State
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -103,13 +149,12 @@ export default function App() {
     localStorage.setItem('alimotor_services_clean', JSON.stringify(services));
   }, [services]);
 
-  // Fetch from cloud if configured
+  // Ambil data dari Neon begitu user sudah login
   useEffect(() => {
-    const currentUrl = getStoredSheetUrl();
-    if (currentUrl) {
-      handleSyncFetch(currentUrl);
+    if (user) {
+      handleSyncFetch();
     }
-  }, []);
+  }, [user]);
 
   const handleSyncFetch = async (urlToUse?: string) => {
     setIsSyncing(true);
@@ -198,14 +243,32 @@ export default function App() {
     }
   };
 
+  const gotoTab = (tab: NavKey) => {
+    setIsCreatingInvoice(false);
+    setInvoiceToEdit(null);
+    setSelectedInvoice(null);
+    setActiveTab(tab);
+    setIsHeaderVisible(true);
+  };
+
+  const isNavActive = (key: NavKey) =>
+    key === 'invoices'
+      ? activeTab === 'invoices' && !isCreatingInvoice && !invoiceToEdit && !selectedInvoice
+      : activeTab === key;
+
   const isConnected = !!getStoredSheetUrl();
 
   if (!user) {
     return (
       <Login 
-        onLoginSuccess={(session) => {
-          localStorage.setItem('alimotor_user', JSON.stringify(session));
-          setUser(session);
+        onLoginSuccess={async (session) => {
+          let role: 'administrator' | 'view-only' = session.role;
+          try {
+            role = (await apiGetMe()).role;
+          } catch (e) {
+            console.warn('Gagal memuat peran user:', e);
+          }
+          setUser({ username: session.username, role });
         }}
       />
     );
@@ -240,15 +303,8 @@ export default function App() {
       </div>
 
       {/* TopAppBar header */}
-      <header className="fixed top-0 w-full z-40 flex justify-between items-center px-4 md:px-8 h-16 bg-white border-b border-red-100 shadow-sm">
+      <header className={`fixed top-3 left-3 right-3 md:top-4 ${isSidebarOpen ? 'md:left-[18rem]' : 'md:left-[7rem]'} md:right-4 z-40 flex justify-between items-center px-3 md:px-5 h-14 rounded-2xl bg-white/70 backdrop-blur-xl backdrop-saturate-150 border border-white/60 shadow-lg shadow-slate-900/5 transition-all duration-300 ease-in-out ${isHeaderVisible ? 'translate-y-0' : '-translate-y-[calc(100%_+_1.5rem)]'}`}>
         <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="text-red-600 hover:text-red-800 p-1.5 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
-            title="Toggle Menu"
-          >
-            <Menu size={22} />
-          </button>
           <div 
             className="flex items-center gap-2.5 cursor-pointer"
             onClick={() => {
@@ -261,12 +317,12 @@ export default function App() {
             <img 
               src={logoEmblem} 
               alt="ALI MOTOR Emblem" 
-              className="h-7 w-auto object-contain"
+              className="h-6 md:h-7 w-auto object-contain"
             />
             <img 
               src={logoText} 
               alt="ALI MOTOR" 
-              className="h-5 w-auto object-contain"
+              className="h-4 md:h-5 w-auto object-contain"
             />
           </div>
         </div>
@@ -293,83 +349,61 @@ export default function App() {
       </header>
 
       {/* Primary body layout */}
-      <div className="flex pt-16 flex-1 relative z-10">
-        {/* Backdrop for Mobile Sidebar Drawer */}
-        {isSidebarOpen && (
-          <div 
-            className="fixed inset-0 bg-slate-900/40 z-30 backdrop-blur-xs md:hidden"
-            onClick={() => setIsSidebarOpen(false)}
-          ></div>
-        )}
+      <div className="flex pt-24 flex-1 relative z-10">
+        {/* Sidebar Navigation (desktop) — kartu kaca rounded, toggle di dalam sidebar */}
+        <aside className={`fixed left-3 top-3 bottom-3 md:left-4 md:top-4 md:bottom-4 hidden md:flex flex-col z-40 rounded-[1.75rem] bg-white/70 backdrop-blur-2xl backdrop-saturate-150 border border-white/60 shadow-xl shadow-slate-900/5 transition-[width] duration-300 ease-in-out ${isSidebarOpen ? 'w-64' : 'w-20'}`}>
+          <div className="flex flex-col p-4">
+            {/* Toggle sidebar — di dalam sidebar */}
+            <div className={`flex items-center px-1 pt-1 pb-3 ${isSidebarOpen ? 'justify-between' : 'justify-center'}`}>
+              {isSidebarOpen && (
+                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Menu</span>
+              )}
+              <button
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                title={isSidebarOpen ? 'Ciutkan sidebar' : 'Lebarkan sidebar'}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/80 bg-white/60 text-slate-500 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
+              >
+                <Menu size={16} />
+              </button>
+            </div>
 
-        {/* Sidebar Navigation */}
-        <aside className={`fixed top-16 left-0 h-[calc(100vh-4rem)] w-64 bg-white/85 backdrop-blur-md border-r border-slate-200/60 flex flex-col p-4 justify-between z-40 transition-all duration-300 ease-in-out ${
-          isSidebarOpen ? 'translate-x-0 shadow-xl md:shadow-none' : '-translate-x-full'
-        }`}>
-          <div className="space-y-2">
-            <button 
-              onClick={() => {
-                setIsCreatingInvoice(false);
-                setInvoiceToEdit(null);
-                setSelectedInvoice(null);
-                setActiveTab('invoices');
-                if (window.innerWidth < 768) setIsSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all duration-200 cursor-pointer ${
-                activeTab === 'invoices' && !isCreatingInvoice && !invoiceToEdit && !selectedInvoice
-                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20 font-bold border-0 hover:scale-[1.01] active:scale-[0.99]' 
-                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
-              }`}
-            >
-              <FileText size={18} />
-              Invoices Servis
-            </button>
-            
-            <button 
-              onClick={() => {
-                setIsCreatingInvoice(false);
-                setInvoiceToEdit(null);
-                setSelectedInvoice(null);
-                setActiveTab('customers');
-                if (window.innerWidth < 768) setIsSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all duration-200 cursor-pointer ${
-                activeTab === 'customers' 
-                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20 font-bold border-0 hover:scale-[1.01] active:scale-[0.99]' 
-                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
-              }`}
-            >
-              <Users size={18} />
-              Pelanggan
-            </button>
-
-            <button 
-              onClick={() => {
-                setIsCreatingInvoice(false);
-                setInvoiceToEdit(null);
-                setSelectedInvoice(null);
-                setActiveTab('services');
-                if (window.innerWidth < 768) setIsSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-semibold transition-all duration-200 cursor-pointer ${
-                activeTab === 'services' 
-                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20 font-bold border-0 hover:scale-[1.01] active:scale-[0.99]' 
-                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
-              }`}
-            >
-              <Wrench size={18} />
-              Katalog Servis & Part
-            </button>
+            <div className="space-y-2">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isNavActive(item.key);
+                return (
+                  <button
+                    key={item.key}
+                    title={item.label}
+                    onClick={() => gotoTab(item.key)}
+                    className={`w-full flex items-center gap-3 py-3 rounded-2xl font-semibold text-left transition-all duration-200 cursor-pointer ${
+                      isSidebarOpen ? 'px-4 justify-start' : 'px-2 justify-center'
+                    } ${
+                      active
+                        ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20 font-bold border-0 hover:scale-[1.01] active:scale-[0.99]'
+                        : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent'
+                    }`}
+                  >
+                    <Icon size={18} className="shrink-0" />
+                    {isSidebarOpen && <span className="text-left leading-snug">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="border-t border-slate-200/50 pt-4 text-center">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ALI MOTOR SYSTEM v1.0</p>
+          <div className="border-t border-slate-200/50 p-4 text-center mt-auto">
+            {isSidebarOpen ? (
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ALI MOTOR SYSTEM v1.0</p>
+            ) : (
+              <p className="text-[9px] font-bold text-slate-400">v1.0</p>
+            )}
           </div>
         </aside>
 
         {/* Main Content Area */}
         <main className={`flex-1 py-6 md:py-8 transition-all duration-300 w-full ${
-          isSidebarOpen ? 'md:pl-64' : 'md:pl-0'
+          isSidebarOpen ? 'md:pl-64' : 'md:pl-20'
         }`}>
           <div className="max-w-7xl mx-auto px-4 md:px-8 w-full">
             {/* Active component manager */}
@@ -433,9 +467,37 @@ export default function App() {
                   );
               }
             })()}
+            {/* Ruang kosong di bawah konten mobile agar tidak tertutup dock */}
+            <div className="h-24 md:hidden print:hidden" aria-hidden="true" />
           </div>
         </main>
       </div>
+
+      {/* Bottom navigation (mobile) — floating glass dock */}
+      <nav
+        className="glass-dock fixed bottom-3 left-3 right-3 z-40 md:hidden print:hidden flex gap-1 rounded-full border border-white/70 bg-gradient-to-b from-white/55 to-white/35 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.25)] px-1.5 py-1.5 pb-[calc(0.375rem_+_env(safe-area-inset-bottom))]"
+        aria-label="Navigasi utama"
+      >
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isNavActive(item.key);
+          return (
+            <button
+              key={item.key}
+              onClick={() => gotoTab(item.key)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[10px] leading-tight font-semibold transition-all duration-200 cursor-pointer ${
+                active
+                  ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-md shadow-red-600/20'
+                  : 'text-slate-500 hover:text-slate-800 hover:bg-white/60'
+              }`}
+            >
+              <Icon size={19} />
+              <span>{item.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Settings Modal */}
       {isSettingsOpen && (

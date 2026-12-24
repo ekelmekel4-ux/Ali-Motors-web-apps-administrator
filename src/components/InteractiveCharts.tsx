@@ -133,13 +133,14 @@ export default function InteractiveCharts({
       {/* Header Section with Navigation & Export Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200/60 relative z-10">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-red-50 text-red-650 rounded-xl">
+          <div className="flex items-start gap-2.5">
+            <div className="p-2 bg-red-50 text-red-650 rounded-xl shrink-0">
               <BarChart3 size={20} />
             </div>
-            <div>
-              <h3 className="font-extrabold text-base text-slate-800 tracking-tight">
-                Grafik & Analytics Keuangan ({currentYear})
+            <div className="min-w-0">
+              <h3 className="font-extrabold text-sm sm:text-base text-slate-800 tracking-tight flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>Grafik & Analytics Keuangan</span>
+                <span className="text-[10px] font-extrabold bg-red-50 text-red-600 border border-red-100 px-2 py-0.5 rounded-full">{currentYear}</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5 font-medium">
                 Visualisasi interaktif performa pendapatan dan riwayat invoice servis
@@ -150,49 +151,49 @@ export default function InteractiveCharts({
 
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3">
           {/* Chart Type Selector Tabs */}
-          <div className="flex items-center bg-slate-100/80 p-1 rounded-2xl border border-slate-200/60 shadow-inner">
+          <div className="flex items-center w-full sm:w-auto bg-slate-100/80 p-1 rounded-2xl border border-slate-200/60 shadow-inner">
             <button
               onClick={() => setActiveChart('bar')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeChart === 'bar'
                   ? 'bg-white text-red-600 shadow-xs border border-slate-200/80'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               <BarChart3 size={14} />
-              <span>Diagram Batang</span>
+              <span className="sm:hidden">Batang</span><span className="hidden sm:inline">Diagram Batang</span>
             </button>
 
             <button
               onClick={() => setActiveChart('area')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeChart === 'area'
                   ? 'bg-white text-red-600 shadow-xs border border-slate-200/80'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               <TrendingUp size={14} />
-              <span>Tren Pertumbuhan</span>
+              <span className="sm:hidden">Tren</span><span className="hidden sm:inline">Tren Pertumbuhan</span>
             </button>
 
             <button
               onClick={() => setActiveChart('pie')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
                 activeChart === 'pie'
                   ? 'bg-white text-red-600 shadow-xs border border-slate-200/80'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               <PieChartIcon size={14} />
-              <span>Status Invoice</span>
+              <span className="sm:hidden">Status</span><span className="hidden sm:inline">Status Invoice</span>
             </button>
           </div>
 
           {/* Export Action Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={onExportMonthlyExcel}
-              className="px-3.5 py-1.5 bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+              className="flex-1 sm:flex-none justify-center px-3 sm:px-3.5 py-1.5 bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
               title="Download Laporan Rekap Bulanan (.xls)"
             >
               <Download size={13} className="text-slate-500" />
@@ -201,7 +202,7 @@ export default function InteractiveCharts({
 
             <button
               onClick={onExportYearlyExcel}
-              className="px-3.5 py-1.5 bg-red-50 border border-red-150 hover:bg-red-100/70 text-red-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+              className="flex-1 sm:flex-none justify-center px-3 sm:px-3.5 py-1.5 bg-red-50 border border-red-150 hover:bg-red-100/70 text-red-700 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
               title="Download Laporan Rekap Tahunan (.xls)"
             >
               <Download size={13} className="text-red-600" />

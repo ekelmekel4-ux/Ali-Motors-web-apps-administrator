@@ -1,8 +1,10 @@
 import { Invoice, ServiceItem } from '../types';
+import { API_URL, getAccessToken } from './auth';
 
 const STORAGE_URL_KEY = 'alimotor_sheet_url';
 export const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyqsJT13CfBq4PzoVS0QrNGo0t5R-kb_XpFiNYw6h7gmOKzpDbP5GdHruFYUQIqKMLemg/exec';
 
+/** URL Apps Script lama. Masih dipakai untuk kirim email & upload PDF invoice. */
 export const getStoredSheetUrl = (): string => {
   const stored = localStorage.getItem(STORAGE_URL_KEY);
   return stored && stored.trim() !== '' ? stored.trim() : DEFAULT_SHEET_URL;
@@ -17,6 +19,12 @@ export interface SyncResult {
   services?: ServiceItem[];
   success: boolean;
   message?: string;
+}
+
+export interface MeResult {
+  userId: string;
+  email: string;
+  role: 'administrator' | 'view-only';
 }
 
 export const sanitizeInvoice = (rawInv: any): Invoice => {
@@ -61,68 +69,94 @@ export const sanitizeInvoice = (rawInv: any): Invoice => {
   };
 };
 
-export const syncFetchAll = async (webAppUrl?: string): Promise<SyncResult> => {
-  const url = webAppUrl || getStoredSheetUrl();
-  if (!url) {
-    return { success: false, message: 'URL Google Apps Script belum dikonfigurasi.' };
-  }
+// ── Client API Neon ──
 
-  if (!url.includes('/exec')) {
-    return { success: false, message: 'URL harus berupa Web App URL yang berakhiran /exec!' };
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = await getAccessToken();
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(init?.headers || {}),
+    },
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`API error ${res.status}: ${body.slice(0, 200)}`);
   }
+  return (await res.json()) as T;
+}
 
+export const apiGetMe = async (): Promise<MeResult> => request<MeResult>('/api/me');
+
+export const syncFetchAll = async (_webAppUrl?: string): Promise<SyncResult> => {
   try {
-    const fetchUrl = `${url}?action=getAll&t=${Date.now()}`;
-    const response = await fetch(fetchUrl, {
-      method: 'GET',
-      redirect: 'follow',
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
-    const rawInvoices = Array.isArray(data.invoices) ? data.invoices : [];
+    const [invoices, services] = await Promise.all([
+      request<any[]>('/api/invoices'),
+      request<ServiceItem[]>('/api/services'),
+    ]);
     return {
-      success: data.success !== false,
-      invoices: rawInvoices.map(sanitizeInvoice),
-      services: Array.isArray(data.services) ? data.services : [],
+      success: true,
+      invoices: invoices.map(sanitizeInvoice),
+      services,
     };
   } catch (error: any) {
-    console.error('Failed to fetch from Google Sheets:', error);
-    return { 
-      success: false, 
-      message: 'Gagal terhubung. Pastikan saat Deploy di Apps Script, "Akses / Who has access" diatur ke "Siapa saja / Anyone".' 
-    };
+    console.error('Failed to fetch from Neon:', error);
+    return { success: false, message: error?.message || 'Gagal terhubung ke database Neon.' };
   }
 };
 
-export const syncSaveInvoice = async (invoice: Invoice, sendEmail: boolean = false, webAppUrl?: string): Promise<boolean> => {
-  const url = webAppUrl || getStoredSheetUrl();
-  if (!url) return false;
-
+export const syncSaveInvoice = async (invoice: Invoice, sendEmail: boolean = false, _webAppUrl?: string): Promise<boolean> => {
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8',
-      },
-      body: JSON.stringify({
-        action: 'saveInvoice',
-        payload: {
-          invoice: invoice,
-          sendEmail: sendEmail
-        },
-      }),
+    await request(`/api/invoices/${encodeURIComponent(invoice.id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(invoice),
     });
-    const resText = await response.text();
-    const result = JSON.parse(resText);
-    return result.success === true;
+    if (sendEmail && invoice.customerEmail && invoice.customerEmail.trim() !== '') {
+      await syncSendEmail(invoice);
+    }
+    return true;
   } catch (error) {
-    console.error('Failed to save invoice to Google Sheets:', error);
+    console.error('Failed to save invoice to Neon:', error);
     return false;
   }
 };
+
+export const syncDeleteInvoice = async (id: string, _webAppUrl?: string): Promise<boolean> => {
+  try {
+    await request(`/api/invoices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return true;
+  } catch (error) {
+    console.error('Failed to delete invoice from Neon:', error);
+    return false;
+  }
+};
+
+export const syncSaveService = async (service: ServiceItem, _webAppUrl?: string): Promise<boolean> => {
+  try {
+    await request(`/api/services/${encodeURIComponent(service.id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(service),
+    });
+    return true;
+  } catch (error) {
+    console.error('Failed to save service to Neon:', error);
+    return false;
+  }
+};
+
+export const syncDeleteService = async (id: string, _webAppUrl?: string): Promise<boolean> => {
+  try {
+    await request(`/api/services/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return true;
+  } catch (error) {
+    console.error('Failed to delete service from Neon:', error);
+    return false;
+  }
+};
+
+// ── Fungsi lama (Apps Script): email & upload PDF ──
 
 export const syncUploadPdf = async (invoiceId: string, pdfBase64: string, webAppUrl?: string): Promise<{ success: boolean; url?: string; message?: string }> => {
   const url = webAppUrl || getStoredSheetUrl();
@@ -185,80 +219,5 @@ export const syncSendEmail = async (invoice: Invoice, webAppUrl?: string): Promi
   } catch (error: any) {
     console.error('Failed to send email:', error);
     return { success: false, message: error.message || 'Terjadi kesalahan saat mengirim email.' };
-  }
-};
-
-export const syncDeleteInvoice = async (id: string, webAppUrl?: string): Promise<boolean> => {
-  const url = webAppUrl || getStoredSheetUrl();
-  if (!url) return false;
-
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8',
-      },
-      body: JSON.stringify({
-        action: 'deleteInvoice',
-        payload: { id },
-      }),
-    });
-    const resText = await response.text();
-    const result = JSON.parse(resText);
-    return result.success === true;
-  } catch (error) {
-    console.error('Failed to delete invoice from Google Sheets:', error);
-    return false;
-  }
-};
-
-export const syncSaveService = async (service: ServiceItem, webAppUrl?: string): Promise<boolean> => {
-  const url = webAppUrl || getStoredSheetUrl();
-  if (!url) return false;
-
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8',
-      },
-      body: JSON.stringify({
-        action: 'saveService',
-        payload: service,
-      }),
-    });
-    const resText = await response.text();
-    const result = JSON.parse(resText);
-    return result.success === true;
-  } catch (error) {
-    console.error('Failed to save service to Google Sheets:', error);
-    return false;
-  }
-};
-
-export const syncDeleteService = async (id: string, webAppUrl?: string): Promise<boolean> => {
-  const url = webAppUrl || getStoredSheetUrl();
-  if (!url) return false;
-
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8',
-      },
-      body: JSON.stringify({
-        action: 'deleteService',
-        payload: { id },
-      }),
-    });
-    const resText = await response.text();
-    const result = JSON.parse(resText);
-    return result.success === true;
-  } catch (error) {
-    console.error('Failed to delete service from Google Sheets:', error);
-    return false;
   }
 };

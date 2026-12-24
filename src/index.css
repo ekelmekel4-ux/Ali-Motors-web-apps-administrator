@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
 :root {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   background-color: #faf9f9;
 }
 
@@ -96,7 +100,7 @@ body {
     max-width: 100% !important;
   }
   /* Remove leftover app-shell spacing so the receipt starts at the top of the page */
-  .pt-16 {
+  .pt-16, .pt-24 {
     padding-top: 0 !important;
   }
   main > div {
@@ -280,11 +284,19 @@ body {
   color: #1e293b !important;
 }
 
-/* Specific styling for header to be slightly more solid for readability */
-.app-workspace-mode header.bg-white {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-  backdrop-filter: blur(24px) !important;
-  border-color: rgba(239, 68, 68, 0.08) !important;
+/* Specific styling for floating glass header */
+.app-workspace-mode header {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(20px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+}
+/* Bottom dock (mobile) — kaca lebih transparan agar efek blur terlihat */
+.app-workspace-mode nav.glass-dock {
+  background-color: rgba(255, 255, 255, 0.45) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  border-color: rgba(255, 255, 255, 0.7) !important;
 }
 
 /* Global Light-to-Dark text classes mapping (Crisp high-contrast slate) */
@@ -353,7 +365,7 @@ body {
   border-color: rgba(241, 245, 249, 0.8) !important;
 }
 .app-workspace-mode aside {
-  background-color: rgba(255, 255, 255, 0.75) !important;
-  border-color: rgba(226, 232, 240, 0.6) !important;
+  background-color: rgba(255, 255, 255, 0.7) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
 }
 
