@@ -5,6 +5,8 @@ import logoText from '../assets/logo_text.png';
 import loginBg from '../assets/login_bg.png';
 import Gear3D from './Gear3D';
 import { auth } from '../services/auth';
+import { APP_VERSION } from '../release';
+import { openReleaseNotes } from './VersionUpdatePopup';
 
 interface LoginProps {
   onLoginSuccess: (session: { username: string; role: 'administrator' | 'view-only' }) => void;
@@ -218,7 +220,14 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         <div className="flex justify-center items-center gap-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
           <span>Koneksi Aman SSL</span>
           <div className="w-1.5 h-1.5 rounded-full bg-slate-300"></div>
-          <span>Ali Motor v1.0</span>
+          <button
+            type="button"
+            onClick={openReleaseNotes}
+            title="Lihat catatan pembaruan versi"
+            className="uppercase tracking-widest hover:text-red-600 transition-colors cursor-pointer"
+          >
+            Ali Motor v{APP_VERSION}
+          </button>
         </div>
       </div>
     </div>

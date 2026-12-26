@@ -28,6 +28,8 @@ import CustomerList from './components/CustomerList';
 import ServiceCatalog from './components/ServiceCatalog';
 import InvoiceDetail from './components/InvoiceDetail';
 import Login from './components/Login';
+import VersionUpdatePopup, { openReleaseNotes } from './components/VersionUpdatePopup';
+import { APP_VERSION } from './release';
 import { 
   getStoredSheetUrl, 
   setStoredSheetUrl,
@@ -269,17 +271,20 @@ export default function App() {
 
   if (!user) {
     return (
-      <Login 
-        onLoginSuccess={async (session) => {
-          let role: 'administrator' | 'view-only' = session.role;
-          try {
-            role = (await apiGetMe()).role;
-          } catch (e) {
-            console.warn('Gagal memuat peran user:', e);
-          }
-          setUser({ username: session.username, role });
-        }}
-      />
+      <>
+        <Login 
+          onLoginSuccess={async (session) => {
+            let role: 'administrator' | 'view-only' = session.role;
+            try {
+              role = (await apiGetMe()).role;
+            } catch (e) {
+              console.warn('Gagal memuat peran user:', e);
+            }
+            setUser({ username: session.username, role });
+          }}
+        />
+        <VersionUpdatePopup />
+      </>
     );
   }
   return (
@@ -403,11 +408,18 @@ export default function App() {
           </div>
 
           <div className="border-t border-slate-200/50 p-4 text-center mt-auto">
-            {isSidebarOpen ? (
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ALI MOTOR SYSTEM v1.0</p>
-            ) : (
-              <p className="text-[9px] font-bold text-slate-400">v1.0</p>
-            )}
+            <button
+              type="button"
+              onClick={openReleaseNotes}
+              title="Lihat catatan pembaruan versi"
+              className="mx-auto block rounded-lg px-2 py-1 text-center transition-colors hover:bg-slate-100/70 cursor-pointer"
+            >
+              {isSidebarOpen ? (
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ALI MOTOR SYSTEM v{APP_VERSION}</span>
+              ) : (
+                <span className="text-[9px] font-bold text-slate-400">v{APP_VERSION}</span>
+              )}
+            </button>
           </div>
         </aside>
 
@@ -517,6 +529,8 @@ export default function App() {
           );
         })}
       </nav>
+
+      <VersionUpdatePopup />
 
       {/* Settings Modal */}
       {isSettingsOpen && (
