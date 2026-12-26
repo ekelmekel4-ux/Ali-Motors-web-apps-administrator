@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   MessageSquare,
   RefreshCw,
+  Pencil,
   Image as ImageIcon
 } from 'lucide-react';
 import { Invoice, InvoiceStatus } from '../types';
@@ -132,73 +133,81 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
           {backLabel}
         </button>
 
-        <div className="grid grid-cols-2 gap-2 w-full md:flex md:flex-wrap md:items-center md:w-auto md:flex-1 md:justify-end">
+        <div className="flex flex-col gap-2 w-full md:flex-row md:flex-wrap md:items-center md:w-auto md:flex-1 md:justify-end">
           <button
             onClick={() => setShowImageModal(true)}
-            className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-green-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-green-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            className="h-11 md:h-9 w-full md:w-auto px-4 md:px-3.5 bg-green-600 text-white text-sm md:text-xs font-bold rounded-xl flex items-center justify-center gap-2 md:gap-1.5 hover:bg-green-700 active:scale-[0.99] shadow-sm shadow-green-600/20 md:shadow-sm transition-all cursor-pointer whitespace-nowrap"
             title="Kirim Gambar Invoice + Template Pesan ke WhatsApp (gambar otomatis diunduh)"
           >
-            <ImageIcon size={14} />
+            <ImageIcon size={16} className="shrink-0" />
             <span>Gambar + WA</span>
           </button>
 
-          <button
-            onClick={async () => {
-              await generateAndShareInvoicePdf(invoice, (status, msg) => {
-                setShareStatus(status);
-                if (msg) setShareMessage(msg);
-                if (status === 'done' || status === 'error') {
-                  setTimeout(() => setShareStatus(null), 3000);
-                }
-              });
-            }}
-            disabled={shareStatus === 'generating' || shareStatus === 'uploading'}
-            className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
-            title="Download PDF & Kirim ke WhatsApp"
-          >
-            {shareStatus === 'generating' || shareStatus === 'uploading' ? (
-              <RefreshCw size={14} className="animate-spin" />
-            ) : (
-              <MessageSquare size={14} />
-            )}
-            <span>
-              {shareStatus === 'generating'
-                ? 'Membuat PDF...'
-                : shareStatus === 'uploading'
-                ? 'Mengunggah...'
-                : 'PDF + WA'}
-            </span>
-          </button>
-
-          <button 
-            onClick={handleSendEmail}
-            disabled={isSendingEmail}
-            className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-purple-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
-            title="Kirim ke Email Pelanggan"
-          >
-            {isSendingEmail ? <RefreshCw size={14} className="animate-spin" /> : <Mail size={14} />}
-            <span>{isSendingEmail ? 'Mengirim...' : 'Email'}</span>
-          </button>
-
-          {userRole !== 'view-only' && (
-            <button 
-              onClick={onEdit}
-              className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-slate-100 text-slate-700 text-xs font-bold rounded-xl flex items-center justify-center hover:bg-slate-200 transition-all cursor-pointer whitespace-nowrap"
+          <div className={`grid gap-2 md:contents ${userRole !== 'view-only' ? 'grid-cols-4' : 'grid-cols-3'}`}>
+            <button
+              onClick={async () => {
+                await generateAndShareInvoicePdf(invoice, (status, msg) => {
+                  setShareStatus(status);
+                  if (msg) setShareMessage(msg);
+                  if (status === 'done' || status === 'error') {
+                    setTimeout(() => setShareStatus(null), 3000);
+                  }
+                });
+              }}
+              disabled={shareStatus === 'generating' || shareStatus === 'uploading'}
+              className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer disabled:opacity-50 bg-[#ffffff] md:bg-emerald-600 text-[#475569] md:text-white border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-emerald-700"
+              title="Download PDF & Kirim ke WhatsApp"
             >
-              Edit
+              {shareStatus === 'generating' || shareStatus === 'uploading' ? (
+                <RefreshCw size={16} className="animate-spin text-emerald-600 md:text-white shrink-0" />
+              ) : (
+                <MessageSquare size={16} className="text-emerald-600 md:text-white shrink-0" />
+              )}
+              {shareStatus === 'generating' || shareStatus === 'uploading' ? (
+                <>
+                  <span className="md:hidden">Proses...</span>
+                  <span className="hidden md:inline">
+                    {shareStatus === 'generating' ? 'Membuat PDF...' : 'Mengunggah...'}
+                  </span>
+                </>
+              ) : (
+                <span>PDF + WA</span>
+              )}
             </button>
-          )}
-          
-          <button 
-            onClick={handlePrintPDF}
-            className={`h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-red-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-red-700 shadow-sm transition-all cursor-pointer whitespace-nowrap ${
-              userRole !== 'view-only' ? 'col-span-2 md:col-span-1' : ''
-            }`}
-            title="Cetak / Simpan PDF Invoice (1 Halaman A5)"
-          >
-            <Printer size={14} />
-            Cetak PDF
-          </button>
+
+            <button 
+              onClick={handleSendEmail}
+              disabled={isSendingEmail}
+              className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer disabled:opacity-50 bg-[#ffffff] md:bg-purple-600 text-[#475569] md:text-white border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-purple-700"
+              title="Kirim ke Email Pelanggan"
+            >
+              {isSendingEmail ? (
+                <RefreshCw size={16} className="animate-spin text-purple-600 md:text-white shrink-0" />
+              ) : (
+                <Mail size={16} className="text-purple-600 md:text-white shrink-0" />
+              )}
+              <span>{isSendingEmail ? 'Mengirim...' : 'Email'}</span>
+            </button>
+
+            {userRole !== 'view-only' && (
+              <button 
+                onClick={onEdit}
+                className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer bg-[#ffffff] md:bg-[#f1f5f9] text-[#475569] md:text-[#334155] border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-[#e2e8f0]"
+              >
+                <Pencil size={16} className="text-slate-700 shrink-0" />
+                <span>Edit</span>
+              </button>
+            )}
+            
+            <button 
+              onClick={handlePrintPDF}
+              className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer bg-[#ffffff] md:bg-red-600 text-[#475569] md:text-white border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-red-700"
+              title="Cetak / Simpan PDF Invoice (1 Halaman A5)"
+            >
+              <Printer size={16} className="text-red-600 md:text-white shrink-0" />
+              <span>Cetak PDF</span>
+            </button>
+          </div>
         </div>
       </div>
 
