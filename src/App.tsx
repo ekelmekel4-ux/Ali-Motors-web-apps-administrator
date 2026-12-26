@@ -101,6 +101,7 @@ export default function App() {
   // Navigation & Screen States
   const [activeTab, setActiveTab] = useState<'invoices' | 'customers' | 'services'>('invoices');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [selectedCustomerName, setSelectedCustomerName] = useState<string | null>(null);
   const [invoiceToEdit, setInvoiceToEdit] = useState<Invoice | null>(null);
   const [isCreatingInvoice, setIsCreatingInvoice] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 768);
@@ -236,6 +237,13 @@ export default function App() {
     }
   };
 
+  const handleUpdateService = async (updated: ServiceItem) => {
+    setServices(services.map(s => s.id === updated.id ? updated : s));
+    if (getStoredSheetUrl()) {
+      syncSaveService(updated);
+    }
+  };
+
   const handleDeleteService = async (id: string) => {
     setServices(services.filter(s => s.id !== id));
     if (getStoredSheetUrl()) {
@@ -247,6 +255,7 @@ export default function App() {
     setIsCreatingInvoice(false);
     setInvoiceToEdit(null);
     setSelectedInvoice(null);
+    setSelectedCustomerName(null);
     setActiveTab(tab);
     setIsHeaderVisible(true);
   };
@@ -311,6 +320,7 @@ export default function App() {
               setIsCreatingInvoice(false);
               setInvoiceToEdit(null);
               setSelectedInvoice(null);
+              setSelectedCustomerName(null);
               setActiveTab('invoices');
             }}
           >
@@ -437,6 +447,7 @@ export default function App() {
                       setSelectedInvoice(null);
                     }}
                     userRole={user?.role}
+                    backLabel={activeTab === 'customers' && selectedCustomerName ? 'Kembali ke Detail Pelanggan' : 'Kembali ke List'}
                   />
                 );
               }
@@ -455,12 +466,20 @@ export default function App() {
                     />
                   );
                 case 'customers':
-                  return <CustomerList invoices={invoices} />;
+                  return (
+                    <CustomerList
+                      invoices={invoices}
+                      selectedCustomerName={selectedCustomerName}
+                      onSelectCustomer={setSelectedCustomerName}
+                      onSelectInvoice={(inv) => setSelectedInvoice(inv)}
+                    />
+                  );
                 case 'services':
                   return (
                     <ServiceCatalog 
                       services={services}
                       onAddService={handleAddService}
+                      onUpdateService={handleUpdateService}
                       onDeleteService={handleDeleteService}
                       userRole={user?.role}
                     />

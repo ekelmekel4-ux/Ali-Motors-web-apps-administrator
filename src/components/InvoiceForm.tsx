@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   User, 
   Car, 
@@ -23,12 +23,15 @@ import {
   Mail,
   MessageSquare,
   RefreshCw,
-  AlertTriangle
+  AlertTriangle,
+  X,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Invoice, InvoiceItem, InvoiceStatus, PaymentMethod, ServiceItem } from '../types';
 import { INITIAL_SERVICES } from '../data/mockData';
 import { syncSendEmail } from '../services/api';
 import { generateAndShareInvoicePdf } from '../utils/generateInvoicePdf';
+import InvoiceImageShareModal from './InvoiceImageShareModal';
 
 interface InvoiceFormProps {
   invoiceToEdit?: Invoice | null;
@@ -99,6 +102,32 @@ const TYPE_OPTIONS: DropdownOption[] = [
   { value: 'Spare Part', label: 'Part', icon: <Cog size={14} className="text-slate-500 shrink-0" /> },
 ];
 
+interface InvoiceSnapshot {
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  vehiclePlate: string;
+  vehicleModel: string;
+  vehicleKM: number;
+  items: { type: string; description: string; quantity: number; unitPrice: number }[];
+  notes: string;
+  discount: number;
+  paymentMethod: string;
+  status: string;
+}
+
+/** Normalisasi item agar perbandingan perubahan tidak terpengaruh spasi / baris kosong. */
+function normalizeItemsForCompare(items: InvoiceItem[] | undefined) {
+  return (Array.isArray(items) ? items : [])
+    .filter((item) => String(item.description || '').trim() !== '')
+    .map((item) => ({
+      type: item.type === 'Spare Part' ? 'Spare Part' : 'Jasa',
+      description: String(item.description || '').trim(),
+      quantity: Number(item.quantity) || 0,
+      unitPrice: Number(item.unitPrice) || 0,
+    }));
+}
+
 export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel }: InvoiceFormProps) {
   const catalogList = services && services.length > 0 ? services : INITIAL_SERVICES;
   // Customer Info State
@@ -125,6 +154,7 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
 
   // UI States
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showImageShareModal, setShowImageShareModal] = useState(false);
   const [activeSearchIndex, setActiveSearchIndex] = useState<number | null>(null);
   const [lastSavedInvoice, setLastSavedInvoice] = useState<Invoice | null>(null);
   const [shareStatus, setShareStatus] = useState<'generating' | 'uploading' | 'done' | 'error' | null>(null);
@@ -197,6 +227,46 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
     setActiveSearchIndex(null);
   };
 
+  // Snapshot awal invoice yang sedang diedit & snapshot isi form saat ini
+  const originalSnapshot = useMemo<InvoiceSnapshot | null>(() => {
+    if (!invoiceToEdit) return null;
+    return {
+      customerName: String(invoiceToEdit.customerName || '').trim(),
+      customerPhone: String(invoiceToEdit.customerPhone || '').trim(),
+      customerEmail: String(invoiceToEdit.customerEmail || '').trim(),
+      vehiclePlate: String(invoiceToEdit.vehiclePlate || '').trim().toUpperCase(),
+      vehicleModel: String(invoiceToEdit.vehicleModel || '').trim(),
+      vehicleKM: Number(invoiceToEdit.vehicleKM) || 0,
+      items: normalizeItemsForCompare(invoiceToEdit.items),
+      notes: String(invoiceToEdit.notes || '').trim(),
+      discount: Number(invoiceToEdit.discount) || 0,
+      paymentMethod: invoiceToEdit.paymentMethod || 'Tunai',
+      status: invoiceToEdit.status || 'Belum Bayar',
+    };
+  }, [invoiceToEdit]);
+
+  const currentSnapshot = useMemo<InvoiceSnapshot>(() => ({
+    customerName: customerName.trim(),
+    customerPhone: customerPhone.trim(),
+    customerEmail: customerEmail.trim(),
+    vehiclePlate: vehiclePlate.trim().toUpperCase(),
+    vehicleModel: vehicleModel.trim(),
+    vehicleKM: Number(vehicleKM) || 0,
+    items: normalizeItemsForCompare(items),
+    notes: notes.trim(),
+    discount: Number(discount) || 0,
+    paymentMethod: paymentMethod || 'Tunai',
+    status: status || 'Belum Bayar',
+  }), [customerName, customerPhone, customerEmail, vehiclePlate, vehicleModel, vehicleKM, items, notes, discount, paymentMethod, status]);
+
+  const hasChanges = useMemo(() => {
+    // Mode buat invoice baru: tombol simpan selalu aktif
+    if (!originalSnapshot) return true;
+    return JSON.stringify(currentSnapshot) !== JSON.stringify(originalSnapshot);
+  }, [originalSnapshot, currentSnapshot]);
+
+  const isEditUnchanged = !!invoiceToEdit && !hasChanges;
+
   // Calculations
   const totalJasa = items.filter(i => (i.type || 'Jasa') === 'Jasa').reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
   const totalSparePart = items.filter(i => i.type === 'Spare Part').reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
@@ -205,6 +275,8 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
 
   // Submit Handler
   const handleSubmit = (overrideStatus?: InvoiceStatus, triggerModal: boolean = false) => {
+    if (isEditUnchanged) return;
+
     if (!customerName.trim()) {
       alert('Nama Pelanggan harus diisi!');
       return;
@@ -263,14 +335,43 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
           <h2 className="text-2xl md:text-3xl font-bold text-slate-800">
             {invoiceToEdit ? `Invoice ${invoiceToEdit.id}` : 'Buat Invoice Ali Motor'}
           </h2>
+          {invoiceToEdit && (
+            <p className={`mt-1.5 text-xs font-semibold flex items-center gap-1.5 ${hasChanges ? 'text-amber-600' : 'text-slate-400'}`}>
+              <span className={`inline-block w-1.5 h-1.5 rounded-full ${hasChanges ? 'bg-amber-500' : 'bg-slate-300'}`} />
+              {hasChanges
+                ? 'Ada perubahan yang belum disimpan.'
+                : 'Belum ada perubahan — tombol simpan dinonaktifkan.'}
+            </p>
+          )}
         </div>
         
         {/* Actions Headers */}
-        <div className="flex gap-3 shrink-0">
+        <div className="flex flex-wrap gap-2 sm:gap-3 shrink-0">
+          {invoiceToEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                if (hasChanges && !confirm('Batalkan perubahan pada invoice ini? Perubahan yang belum disimpan akan hilang.')) {
+                  return;
+                }
+                onCancel();
+              }}
+              className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 border border-slate-300 bg-white text-slate-600 font-semibold rounded-xl hover:bg-slate-50 active:scale-95 transition-all text-sm shadow-sm cursor-pointer"
+            >
+              <X size={16} />
+              Batal Edit
+            </button>
+          )}
           <button 
             type="button"
             onClick={() => handleSubmit(undefined, false)}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 border border-slate-300 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 active:scale-95 transition-all text-sm shadow-sm cursor-pointer"
+            disabled={isEditUnchanged}
+            title={isEditUnchanged ? 'Tidak ada perubahan untuk disimpan' : undefined}
+            className={`flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 border border-slate-300 text-slate-600 font-semibold rounded-xl transition-all text-sm shadow-sm ${
+              isEditUnchanged
+                ? 'bg-slate-50 opacity-50 cursor-not-allowed'
+                : 'bg-white hover:bg-slate-50 active:scale-95 cursor-pointer'
+            }`}
           >
             <Save size={16} />
             Simpan
@@ -278,7 +379,13 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
           <button 
             type="button"
             onClick={() => handleSubmit(undefined, true)}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 active:scale-95 transition-all text-sm shadow-sm cursor-pointer"
+            disabled={isEditUnchanged}
+            title={isEditUnchanged ? 'Tidak ada perubahan untuk disimpan' : undefined}
+            className={`flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-red-600 text-white font-semibold rounded-xl transition-all text-sm shadow-sm ${
+              isEditUnchanged
+                ? 'opacity-50 cursor-not-allowed'
+                : 'hover:bg-red-700 active:scale-95 cursor-pointer'
+            }`}
           >
             <Send size={16} />
             Simpan & Bagikan
@@ -780,7 +887,16 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
                 </div>
               )}
 
-              <div className="flex gap-3 justify-center">
+              <div className="flex flex-wrap gap-3 justify-center">
+                <button 
+                  type="button"
+                  onClick={() => setShowImageShareModal(true)}
+                  disabled={!lastSavedInvoice}
+                  className="px-5 py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+                >
+                  <ImageIcon size={16} />
+                  <span>Gambar + Kirim WA</span>
+                </button>
                 <button 
                   onClick={async () => {
                     if (lastSavedInvoice) {
@@ -823,6 +939,11 @@ export default function InvoiceForm({ invoiceToEdit, services, onSave, onCancel 
           </div>
         </div>
       )}
+
+      <InvoiceImageShareModal
+        invoice={showImageShareModal ? lastSavedInvoice : null}
+        onClose={() => setShowImageShareModal(false)}
+      />
     </div>
   );
 }

@@ -4,27 +4,26 @@
  */
 
 import React, { useState } from 'react';
-import { 
-  ChevronLeft, 
-  Printer, 
-  Calendar, 
-  User, 
-  Car, 
-  Phone, 
-  Mail, 
-  CheckCircle2, 
-  Clock, 
+import {
+  ChevronLeft,
+  Printer,
+  Calendar,
+  User,
+  Car,
+  Phone,
+  Mail,
+  CheckCircle2,
+  Clock,
   AlertTriangle,
-  FileText,
-  Send,
   MessageSquare,
   RefreshCw,
-  FileDown
+  Image as ImageIcon
 } from 'lucide-react';
 import { Invoice, InvoiceStatus } from '../types';
 import { formatRupiah } from './Dashboard';
 import { syncSendEmail } from '../services/api';
 import { generateAndShareInvoicePdf } from '../utils/generateInvoicePdf';
+import InvoiceImageShareModal from './InvoiceImageShareModal';
 
 import logoEmblem from '../assets/logo_emblem.png';
 import logoText from '../assets/logo_text.png';
@@ -34,13 +33,15 @@ interface InvoiceDetailProps {
   onBack: () => void;
   onEdit: () => void;
   userRole?: 'administrator' | 'view-only';
+  backLabel?: string;
 }
 
-export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: InvoiceDetailProps) {
+export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backLabel = 'Kembali ke List' }: InvoiceDetailProps) {
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [shareStatus, setShareStatus] = useState<'generating' | 'uploading' | 'done' | 'error' | null>(null);
   const [shareMessage, setShareMessage] = useState('');
+  const [showImageModal, setShowImageModal] = useState(false);
 
   if (!invoice) {
     return (
@@ -101,29 +102,6 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: Inv
     window.print();
   };
 
-  const waPhone = invoice.customerPhone ? String(invoice.customerPhone).replace(/[^0-9]/g, '') : '';
-  const cleanWaPhone = waPhone.startsWith('0') ? '62' + waPhone.substring(1) : waPhone;
-  const waItemsText = items
-    .map((item, idx) => `${idx + 1}. ${item.description || 'Jasa'} (${item.quantity || 1}x) - Rp ${((item.quantity || 1) * (item.unitPrice || 0)).toLocaleString('id-ID')}`)
-    .join('\n');
-  const waMessage = `*ALI MOTOR*\n` +
-    `Layanan Servis & Suku Cadang Motor Bergaransi\n` +
-    `------------------------------------------\n` +
-    `Halo *${invoice.customerName || 'Pelanggan'}*,\n` +
-    `Berikut rincian tagihan invoice servis motor Anda:\n\n` +
-    `📄 *No. Invoice:* ${invoice.id || ''}\n` +
-    `🏍️ *Motor:* ${invoice.vehicleModel || ''} (${invoice.vehiclePlate || ''})\n` +
-    `📅 *Tanggal:* ${invoice.date || ''}\n` +
-    `📌 *Status:* ${invoice.status || ''}\n\n` +
-    `*Rincian Pekerjaan & Part:*\n${waItemsText}\n\n` +
-    `💰 *Total Tagihan:* *Rp ${totalAkhir.toLocaleString('id-ID')}*\n` +
-    `------------------------------------------\n` +
-    `Terima kasih telah mempercayakan kendaraan Anda di *ALI MOTOR*! 🙏`;
-
-  const directWhatsappUrl = cleanWaPhone 
-    ? `https://wa.me/${cleanWaPhone}?text=${encodeURIComponent(waMessage)}`
-    : `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
-
   const handleSendEmail = async () => {
     if (!invoice.customerEmail) {
       alert('Email pelanggan belum terisi pada invoice ini!');
@@ -144,17 +122,26 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: Inv
 
   return (
     <div className="animate-fade-in max-w-4xl mx-auto pb-8 print:pb-0">
-      {/* Back button and Print Action */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3 print:hidden">
+      {/* Back button and Action Buttons */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-3 print:hidden">
         <button 
           onClick={onBack}
-          className="flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+          className="flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer shrink-0 whitespace-nowrap self-start"
         >
           <ChevronLeft size={16} />
-          Kembali ke List
+          {backLabel}
         </button>
 
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:flex-1 md:justify-end">
+          <button
+            onClick={() => setShowImageModal(true)}
+            className="h-9 px-3.5 bg-green-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-green-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            title="Kirim Gambar Invoice + Template Pesan ke WhatsApp (gambar otomatis diunduh)"
+          >
+            <ImageIcon size={14} />
+            <span>Gambar + WA</span>
+          </button>
+
           <button
             onClick={async () => {
               await generateAndShareInvoicePdf(invoice, (status, msg) => {
@@ -166,7 +153,7 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: Inv
               });
             }}
             disabled={shareStatus === 'generating' || shareStatus === 'uploading'}
-            className="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer"
+            className="h-9 px-3.5 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             title="Download PDF & Kirim ke WhatsApp"
           >
             {shareStatus === 'generating' || shareStatus === 'uploading' ? (
@@ -179,24 +166,24 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: Inv
                 ? 'Membuat PDF...'
                 : shareStatus === 'uploading'
                 ? 'Mengunggah...'
-                : 'PDF + Kirim WA'}
+                : 'PDF + WA'}
             </span>
           </button>
 
           <button 
             onClick={handleSendEmail}
             disabled={isSendingEmail}
-            className="px-3.5 py-2 bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-purple-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer"
+            className="h-9 px-3.5 bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-purple-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             title="Kirim ke Email Pelanggan"
           >
             {isSendingEmail ? <RefreshCw size={14} className="animate-spin" /> : <Mail size={14} />}
-            <span>{isSendingEmail ? 'Mengirim...' : 'Kirim Email'}</span>
+            <span>{isSendingEmail ? 'Mengirim...' : 'Email'}</span>
           </button>
 
           {userRole !== 'view-only' && (
             <button 
               onClick={onEdit}
-              className="px-3.5 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer"
+              className="h-9 px-3.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer whitespace-nowrap"
             >
               Edit
             </button>
@@ -204,10 +191,11 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: Inv
           
           <button 
             onClick={handlePrintPDF}
-            className="px-3.5 py-2 bg-red-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-red-700 shadow-sm transition-all cursor-pointer"
+            className="h-9 px-3.5 bg-red-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-red-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            title="Cetak / Simpan PDF Invoice (1 Halaman A5)"
           >
             <Printer size={14} />
-            Cetak / Simpan PDF (1 Halaman)
+            Cetak PDF
           </button>
         </div>
       </div>
@@ -420,6 +408,11 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole }: Inv
           <p className="text-[11px] text-red-600 font-extrabold">WA. 0877-6037-8787</p>
         </div>
       </div>
+
+      <InvoiceImageShareModal
+        invoice={showImageModal ? invoice : null}
+        onClose={() => setShowImageModal(false)}
+      />
     </div>
   );
 }
