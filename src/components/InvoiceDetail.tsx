@@ -417,70 +417,38 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
         {/* Itemized list of works and items */}
         <div className="py-4">
           <h3 className="font-bold text-slate-800 text-xs mb-3">Rincian Jasa & Suku Cadang</h3>
-
-          {/* Mobile: kartu per item */}
-          <div className="md:hidden print:hidden space-y-2">
-            {items.length === 0 ? (
-              <p className="text-center text-xs text-slate-500 py-3">Belum ada rincian jasa atau suku cadang.</p>
-            ) : (
-              items.map((item, idx) => {
-                const qty = item.quantity || 1;
-                const unitPrice = item.unitPrice || 0;
-                const lineTotal = qty * unitPrice;
-                const isPart = item.type === 'Spare Part';
-                return (
-                  <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider inline-block whitespace-nowrap ${
-                        isPart ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-100'
-                      }`}>
-                        {item.type || 'Jasa'}
-                      </span>
-                      <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
-                        {qty} × Rp {unitPrice.toLocaleString('id-ID')}
-                      </span>
-                    </div>
-                    <p className="text-xs font-bold text-slate-800 leading-snug break-words">
-                      {item.description || 'Layanan Servis'}
-                    </p>
-                    <div className="mt-2 pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total</span>
-                      <span className="text-sm font-extrabold text-slate-900 whitespace-nowrap">
-                        Rp {lineTotal.toLocaleString('id-ID')}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Desktop & print: tabel */}
-          <div className="hidden md:block print:block overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[11px] md:text-xs">
               <thead>
-                <tr className="border-b border-slate-300 text-slate-900 font-bold uppercase tracking-wider pb-1.5">
-                  <th className="py-1.5 pr-6 w-28 whitespace-nowrap">Jenis</th>
-                  <th className="py-1.5 whitespace-nowrap">Deskripsi</th>
-                  <th className="py-1.5 w-16 text-center whitespace-nowrap">Qty</th>
-                  <th className="py-1.5 w-28 text-right whitespace-nowrap">Harga</th>
-                  <th className="py-1.5 w-32 text-right whitespace-nowrap">Total</th>
+                <tr className="border-b border-slate-300 text-slate-900 font-bold uppercase tracking-wider">
+                  <th className="py-1.5 pr-2 md:pr-6 md:w-28 whitespace-nowrap hidden md:table-cell">Jenis</th>
+                  <th className="py-1.5 pr-2 md:pr-0 whitespace-nowrap">Deskripsi</th>
+                  <th className="py-1.5 px-2 md:px-0 md:w-16 text-center whitespace-nowrap">Qty</th>
+                  <th className="py-1.5 pl-1 md:pl-0 md:w-28 text-right whitespace-nowrap">Harga</th>
+                  <th className="py-1.5 pl-2 md:pl-0 md:w-32 text-right whitespace-nowrap">Total</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
                 {items.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/20">
-                    <td className="py-2.5 pr-6 whitespace-nowrap">
+                  <tr key={idx} className="hover:bg-slate-50/20 align-top md:align-middle">
+                    <td className="py-2.5 pr-6 whitespace-nowrap hidden md:table-cell">
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider inline-block whitespace-nowrap ${
                         item.type === 'Spare Part' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-100'
                       }`}>
                         {item.type || 'Jasa'}
                       </span>
                     </td>
-                    <td className="py-2.5 font-semibold text-slate-800">{item.description || 'Layanan Servis'}</td>
-                    <td className="py-2.5 text-center text-slate-800 font-semibold">{item.quantity || 1}</td>
-                    <td className="py-2.5 text-right">Rp {(item.unitPrice || 0).toLocaleString('id-ID')}</td>
-                    <td className="py-2.5 text-right font-bold text-slate-800">
+                    <td className="py-2.5 pr-2 md:pr-3 font-semibold text-slate-800">
+                      <span className={`md:hidden block w-fit mb-1 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider whitespace-nowrap ${
+                        item.type === 'Spare Part' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-100'
+                      }`}>
+                        {item.type || 'Jasa'}
+                      </span>
+                      <span className="leading-snug break-words">{item.description || 'Layanan Servis'}</span>
+                    </td>
+                    <td className="py-2.5 px-2 md:px-0 text-center text-slate-800 font-semibold whitespace-nowrap">{item.quantity || 1}</td>
+                    <td className="py-2.5 pl-1 md:pl-0 text-right whitespace-nowrap">Rp {(item.unitPrice || 0).toLocaleString('id-ID')}</td>
+                    <td className="py-2.5 pl-2 md:pl-0 text-right font-bold text-slate-800 whitespace-nowrap">
                       Rp {((item.quantity || 1) * (item.unitPrice || 0)).toLocaleString('id-ID')}
                     </td>
                   </tr>
