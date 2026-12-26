@@ -132,10 +132,10 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
           {backLabel}
         </button>
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto md:flex-1 md:justify-end">
+        <div className="grid grid-cols-2 gap-2 w-full md:flex md:flex-wrap md:items-center md:w-auto md:flex-1 md:justify-end">
           <button
             onClick={() => setShowImageModal(true)}
-            className="h-9 px-3.5 bg-green-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-green-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-green-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-green-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             title="Kirim Gambar Invoice + Template Pesan ke WhatsApp (gambar otomatis diunduh)"
           >
             <ImageIcon size={14} />
@@ -153,7 +153,7 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
               });
             }}
             disabled={shareStatus === 'generating' || shareStatus === 'uploading'}
-            className="h-9 px-3.5 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             title="Download PDF & Kirim ke WhatsApp"
           >
             {shareStatus === 'generating' || shareStatus === 'uploading' ? (
@@ -173,7 +173,7 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
           <button 
             onClick={handleSendEmail}
             disabled={isSendingEmail}
-            className="h-9 px-3.5 bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-purple-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-purple-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             title="Kirim ke Email Pelanggan"
           >
             {isSendingEmail ? <RefreshCw size={14} className="animate-spin" /> : <Mail size={14} />}
@@ -183,7 +183,7 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
           {userRole !== 'view-only' && (
             <button 
               onClick={onEdit}
-              className="h-9 px-3.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all cursor-pointer whitespace-nowrap"
+              className="h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-slate-100 text-slate-700 text-xs font-bold rounded-xl flex items-center justify-center hover:bg-slate-200 transition-all cursor-pointer whitespace-nowrap"
             >
               Edit
             </button>
@@ -191,7 +191,9 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
           
           <button 
             onClick={handlePrintPDF}
-            className="h-9 px-3.5 bg-red-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-red-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            className={`h-10 md:h-9 px-3 md:px-3.5 w-full md:w-auto bg-red-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-red-700 shadow-sm transition-all cursor-pointer whitespace-nowrap ${
+              userRole !== 'view-only' ? 'col-span-2 md:col-span-1' : ''
+            }`}
             title="Cetak / Simpan PDF Invoice (1 Halaman A5)"
           >
             <Printer size={14} />
