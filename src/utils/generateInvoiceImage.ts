@@ -8,6 +8,7 @@
 import { Invoice } from '../types';
 import { calculateInvoiceTotals, formatInvoiceRp } from './invoiceMessage';
 import logoEmblem from '../assets/logo_emblem.png';
+import logoText from '../assets/logo_text.png';
 
 const FONT = "Poppins, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
@@ -194,7 +195,7 @@ async function waitForFonts() {
 
 async function drawInvoiceToCanvas(invoice: Invoice): Promise<HTMLCanvasElement> {
   await waitForFonts();
-  const emblemImg = await loadImage(logoEmblem);
+  const [emblemImg, wordmarkImg] = await Promise.all([loadImage(logoEmblem), loadImage(logoText)]);
 
   const items = Array.isArray(invoice.items) ? invoice.items : [];
   const totals = calculateInvoiceTotals(invoice);
@@ -226,20 +227,28 @@ async function drawInvoiceToCanvas(invoice: Invoice): Promise<HTMLCanvasElement>
   // ── Header ──
   let brandX = P;
   if (emblemImg) {
-    drawImageContain(ctx, emblemImg, P, 30, 66, 66);
-    brandX = P + 76;
+    drawImageContain(ctx, emblemImg, P, 28, 72, 72);
+    brandX = P + 82;
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#0f172a';
-  ctx.font = `800 28px ${FONT}`;
-  ctx.fillText('ALI MOTOR', brandX, 60);
+  if (wordmarkImg) {
+    const iw = wordmarkImg.naturalWidth || wordmarkImg.width;
+    const ih = wordmarkImg.naturalHeight || wordmarkImg.height;
+    const wordmarkH = 30;
+    const wordmarkW = Math.min(270, iw && ih ? (iw / ih) * wordmarkH : 240);
+    ctx.drawImage(wordmarkImg, brandX, 32, wordmarkW, wordmarkH);
+  } else {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `800 28px ${FONT}`;
+    ctx.fillText('ALI MOTOR', brandX, 60);
+  }
   ctx.fillStyle = '#334155';
   ctx.font = `700 9.5px ${FONT}`;
-  ctx.fillText('BENGKEL MESIN BENSIN DAN DIESEL', brandX, 77);
+  ctx.fillText('BENGKEL MESIN BENSIN DAN DIESEL', brandX, 79);
   ctx.fillStyle = '#64748b';
   ctx.font = `600 9px ${FONT}`;
-  ctx.fillText('LAS KETOK, CAT DUKO, TUNE UP', brandX, 91);
+  ctx.fillText('LAS KETOK, CAT DUKO, TUNE UP', brandX, 93);
 
   const rightX = W - P;
   ctx.textAlign = 'right';
