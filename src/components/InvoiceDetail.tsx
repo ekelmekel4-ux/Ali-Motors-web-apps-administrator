@@ -121,6 +121,21 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
     }
   };
 
+  const canEdit = userRole !== 'view-only';
+  const isSharingPdf = shareStatus === 'generating' || shareStatus === 'uploading';
+  const mobileIconBtn =
+    'h-14 px-1.5 rounded-xl flex flex-col items-center justify-center gap-1 text-[10.5px] font-bold leading-none whitespace-nowrap transition-all shadow-sm cursor-pointer disabled:opacity-50 bg-[#ffffff] text-[#475569] border border-[#e2e8f0] hover:bg-[#f8fafc]';
+
+  const handleSharePdf = async () => {
+    await generateAndShareInvoicePdf(invoice, (status, msg) => {
+      setShareStatus(status);
+      if (msg) setShareMessage(msg);
+      if (status === 'done' || status === 'error') {
+        setTimeout(() => setShareStatus(null), 3000);
+      }
+    });
+  };
+
   return (
     <div className="animate-fade-in max-w-4xl mx-auto pb-8 print:pb-0">
       {/* Back button and Action Buttons */}
@@ -133,81 +148,133 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
           {backLabel}
         </button>
 
-        <div className="flex flex-col gap-2 w-full md:flex-row md:flex-wrap md:items-center md:w-auto md:flex-1 md:justify-end">
-          <button
-            onClick={() => setShowImageModal(true)}
-            className="h-11 md:h-9 w-full md:w-auto px-4 md:px-3.5 bg-green-600 text-white text-sm md:text-xs font-bold rounded-xl flex items-center justify-center gap-2 md:gap-1.5 hover:bg-green-700 active:scale-[0.99] shadow-sm shadow-green-600/20 md:shadow-sm transition-all cursor-pointer whitespace-nowrap"
-            title="Kirim Gambar Invoice + Template Pesan ke WhatsApp (gambar otomatis diunduh)"
-          >
-            <ImageIcon size={16} className="shrink-0" />
-            <span>Gambar + WA</span>
-          </button>
-
-          <div className={`grid gap-2 md:contents ${userRole !== 'view-only' ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        {/* Mobile actions */}
+        <div className="md:hidden flex flex-col gap-2 w-full">
+          {canEdit ? (
             <button
-              onClick={async () => {
-                await generateAndShareInvoicePdf(invoice, (status, msg) => {
-                  setShareStatus(status);
-                  if (msg) setShareMessage(msg);
-                  if (status === 'done' || status === 'error') {
-                    setTimeout(() => setShareStatus(null), 3000);
-                  }
-                });
-              }}
-              disabled={shareStatus === 'generating' || shareStatus === 'uploading'}
-              className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer disabled:opacity-50 bg-[#ffffff] md:bg-emerald-600 text-[#475569] md:text-white border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-emerald-700"
+              onClick={onEdit}
+              className="h-11 w-full px-4 bg-red-600 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-red-700 active:scale-[0.99] shadow-sm shadow-red-600/20 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Pencil size={16} className="shrink-0" />
+              <span>Edit Invoice</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => setShowImageModal(true)}
+              className="h-11 w-full px-4 bg-green-600 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-green-700 active:scale-[0.99] shadow-sm shadow-green-600/20 transition-all cursor-pointer whitespace-nowrap"
+              title="Kirim Gambar Invoice + Template Pesan ke WhatsApp (gambar otomatis diunduh)"
+            >
+              <ImageIcon size={16} className="shrink-0" />
+              <span>Gambar + WA</span>
+            </button>
+          )}
+
+          <div className={`grid gap-2 ${canEdit ? 'grid-cols-4' : 'grid-cols-3'}`}>
+            {canEdit && (
+              <button
+                onClick={() => setShowImageModal(true)}
+                className={mobileIconBtn}
+                title="Kirim Gambar Invoice + Template Pesan ke WhatsApp (gambar otomatis diunduh)"
+              >
+                <ImageIcon size={16} className="text-green-600 shrink-0" />
+                <span>Gambar + WA</span>
+              </button>
+            )}
+
+            <button
+              onClick={handleSharePdf}
+              disabled={isSharingPdf}
+              className={mobileIconBtn}
               title="Download PDF & Kirim ke WhatsApp"
             >
-              {shareStatus === 'generating' || shareStatus === 'uploading' ? (
-                <RefreshCw size={16} className="animate-spin text-emerald-600 md:text-white shrink-0" />
+              {isSharingPdf ? (
+                <RefreshCw size={16} className="animate-spin text-emerald-600 shrink-0" />
               ) : (
-                <MessageSquare size={16} className="text-emerald-600 md:text-white shrink-0" />
+                <MessageSquare size={16} className="text-emerald-600 shrink-0" />
               )}
-              {shareStatus === 'generating' || shareStatus === 'uploading' ? (
-                <>
-                  <span className="md:hidden">Proses...</span>
-                  <span className="hidden md:inline">
-                    {shareStatus === 'generating' ? 'Membuat PDF...' : 'Mengunggah...'}
-                  </span>
-                </>
-              ) : (
-                <span>PDF + WA</span>
-              )}
+              <span>{isSharingPdf ? 'Proses...' : 'PDF + WA'}</span>
             </button>
 
-            <button 
+            <button
               onClick={handleSendEmail}
               disabled={isSendingEmail}
-              className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer disabled:opacity-50 bg-[#ffffff] md:bg-purple-600 text-[#475569] md:text-white border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-purple-700"
+              className={mobileIconBtn}
               title="Kirim ke Email Pelanggan"
             >
               {isSendingEmail ? (
-                <RefreshCw size={16} className="animate-spin text-purple-600 md:text-white shrink-0" />
+                <RefreshCw size={16} className="animate-spin text-purple-600 shrink-0" />
               ) : (
-                <Mail size={16} className="text-purple-600 md:text-white shrink-0" />
+                <Mail size={16} className="text-purple-600 shrink-0" />
               )}
               <span>{isSendingEmail ? 'Mengirim...' : 'Email'}</span>
             </button>
 
-            {userRole !== 'view-only' && (
-              <button 
-                onClick={onEdit}
-                className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer bg-[#ffffff] md:bg-[#f1f5f9] text-[#475569] md:text-[#334155] border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-[#e2e8f0]"
-              >
-                <Pencil size={16} className="text-slate-700 shrink-0" />
-                <span>Edit</span>
-              </button>
-            )}
-            
-            <button 
+            <button
               onClick={handlePrintPDF}
-              className="h-14 md:h-9 px-1.5 md:px-3.5 rounded-xl flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 text-[10.5px] md:text-xs font-bold leading-none md:leading-normal whitespace-nowrap transition-all shadow-sm cursor-pointer bg-[#ffffff] md:bg-red-600 text-[#475569] md:text-white border border-[#e2e8f0] md:border-0 hover:bg-[#f8fafc] md:hover:bg-red-700"
+              className={mobileIconBtn}
               title="Cetak / Simpan PDF Invoice (1 Halaman A5)"
             >
-              <Printer size={16} className="text-red-600 md:text-white shrink-0" />
+              <Printer size={16} className="text-red-600 shrink-0" />
               <span>Cetak PDF</span>
             </button>
           </div>
+        </div>
+
+        {/* Desktop actions */}
+        <div className="hidden md:flex md:flex-wrap md:items-center gap-2 md:flex-1 md:justify-end">
+          <button
+            onClick={() => setShowImageModal(true)}
+            className="h-9 px-3.5 bg-green-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-green-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            title="Kirim Gambar Invoice + Template Pesan ke WhatsApp (gambar otomatis diunduh)"
+          >
+            <ImageIcon size={14} />
+            <span>Gambar + WA</span>
+          </button>
+
+          <button
+            onClick={handleSharePdf}
+            disabled={isSharingPdf}
+            className="h-9 px-3.5 bg-emerald-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            title="Download PDF & Kirim ke WhatsApp"
+          >
+            {isSharingPdf ? <RefreshCw size={14} className="animate-spin" /> : <MessageSquare size={14} />}
+            <span>
+              {shareStatus === 'generating'
+                ? 'Membuat PDF...'
+                : shareStatus === 'uploading'
+                ? 'Mengunggah...'
+                : 'PDF + WA'}
+            </span>
+          </button>
+
+          <button
+            onClick={handleSendEmail}
+            disabled={isSendingEmail}
+            className="h-9 px-3.5 bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-purple-700 disabled:opacity-50 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            title="Kirim ke Email Pelanggan"
+          >
+            {isSendingEmail ? <RefreshCw size={14} className="animate-spin" /> : <Mail size={14} />}
+            <span>{isSendingEmail ? 'Mengirim...' : 'Email'}</span>
+          </button>
+
+          {canEdit && (
+            <button
+              onClick={onEdit}
+              className="h-9 px-3.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-slate-200 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Pencil size={14} />
+              <span>Edit</span>
+            </button>
+          )}
+
+          <button
+            onClick={handlePrintPDF}
+            className="h-9 px-3.5 bg-red-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 hover:bg-red-700 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            title="Cetak / Simpan PDF Invoice (1 Halaman A5)"
+          >
+            <Printer size={14} />
+            Cetak PDF
+          </button>
         </div>
       </div>
 
@@ -350,7 +417,46 @@ export default function InvoiceDetail({ invoice, onBack, onEdit, userRole, backL
         {/* Itemized list of works and items */}
         <div className="py-4">
           <h3 className="font-bold text-slate-800 text-xs mb-3">Rincian Jasa & Suku Cadang</h3>
-          <div className="overflow-x-auto">
+
+          {/* Mobile: kartu per item */}
+          <div className="md:hidden print:hidden space-y-2">
+            {items.length === 0 ? (
+              <p className="text-center text-xs text-slate-500 py-3">Belum ada rincian jasa atau suku cadang.</p>
+            ) : (
+              items.map((item, idx) => {
+                const qty = item.quantity || 1;
+                const unitPrice = item.unitPrice || 0;
+                const lineTotal = qty * unitPrice;
+                const isPart = item.type === 'Spare Part';
+                return (
+                  <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3">
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider inline-block whitespace-nowrap ${
+                        isPart ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-100'
+                      }`}>
+                        {item.type || 'Jasa'}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                        {qty} × Rp {unitPrice.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                    <p className="text-xs font-bold text-slate-800 leading-snug break-words">
+                      {item.description || 'Layanan Servis'}
+                    </p>
+                    <div className="mt-2 pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total</span>
+                      <span className="text-sm font-extrabold text-slate-900 whitespace-nowrap">
+                        Rp {lineTotal.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop & print: tabel */}
+          <div className="hidden md:block print:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-300 text-slate-900 font-bold uppercase tracking-wider pb-1.5">
